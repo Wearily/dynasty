@@ -1,7 +1,7 @@
 name: Deploy to GitHub Pages
 on:
   push:
-    branches: [claude/stoic-clarke-7j5bog, main]
+    branches: [main]
   workflow_run:
     workflows: [Refresh NFL draft data]
     types: [completed]

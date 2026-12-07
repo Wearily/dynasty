@@ -152,4 +152,42 @@ export async function loadMatchups(lg, force) {
   return lg.matchups;
 }
 
+/* ---- grading inputs: season stats (Sleeper) and 1-QB dynasty trade values (FantasyCalc) ---- */
+const fresh = (c, hours) => c && Date.now() - c.at < hours * 3600e3;
+const statsMem = new Map();
+// season → Map(playerId → { pts, gp }) in PPR, skill positions only.
+export async function loadStats(season) {
+  if (statsMem.has(season)) return statsMem.get(season);
+  const key = `stats:${season}`, done = season < Number(state.nfl.season);
+  let c = await idbGet(key);
+  if (!(c && (done ? c.final : fresh(c, 6)))) {
+    try {
+      const raw = await sleeper(`/stats/nfl/regular/${season}`);
+      const ids = new Set(state.players.map(p => p.id)), rows = [];
+      for (const [id, v] of Object.entries(raw || {})) if (ids.has(id) && v.gp) rows.push([id, v.pts_ppr || 0, v.gp]);
+      c = { at: Date.now(), final: done, rows };
+      idbSet(key, c);
+    } catch { c = c || { rows: [] }; }
+  }
+  const map = new Map(c.rows.map(([id, pts, gp]) => [id, { pts, gp }]));
+  statsMem.set(season, map);
+  return map;
+}
+let valuesMem = null;
+// Map(sleeper player id → dynasty value). Empty if the service can't be reached.
+export async function loadValues() {
+  if (valuesMem) return valuesMem;
+  let c = await idbGet('values');
+  if (!fresh(c, 12)) {
+    try {
+      const n = current().league.total_rosters || 10;
+      const raw = await getJson(`https://api.fantasycalc.com/values/current?isDynasty=true&numQbs=1&numTeams=${n}&ppr=1`);
+      c = { at: Date.now(), rows: raw.filter(x => x.player?.sleeperId).map(x => [x.player.sleeperId, x.value]) };
+      idbSet('values', c);
+    } catch { c = c || { rows: [] }; }
+  }
+  return (valuesMem = new Map(c.rows));
+}
+export const clearGradeCache = () => { statsMem.clear(); valuesMem = null; };
+
 export const teamNick = abbr => TEAM_NAME[abbr] || null;

@@ -1,4 +1,4 @@
-import { state, loadAll, current, leagueFor, upcomingClass, loadMatchups } from './data.js';
+import { state, loadAll, current, leagueFor, upcomingClass, loadMatchups, clearGradeCache } from './data.js';
 import * as model from './model.js';
 import * as store from './store.js';
 import * as views from './views.js';
@@ -163,6 +163,7 @@ async function refresh(force) {
   $('refresh').disabled = true;
   try {
     await loadAll({ force });
+    if (force) clearGradeCache();
     model.invalidate();
     const lg = active === 'pred' ? leagueFor(season) : null;
     if (lg) await loadMatchups(lg, true);

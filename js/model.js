@@ -1,5 +1,5 @@
 // The sheet's formulas, fed by Sleeper + data files + hand-entered cells.
-import { state, current, leagueFor, ownerName, ownerOrder, lastWeek, scoredThrough, teamNick } from './data.js';
+import { state, current, leagueFor, ownerName, ownerOrder, lastWeek, scoredThrough, teamNick, upcomingClass, loadStats, loadValues } from './data.js';
 import * as store from './store.js';
 import { norm, isNum, num, mean, pickLabel, grade } from './util.js';
 
@@ -85,7 +85,7 @@ export function classInfo(year) {
     const seed = s.seed || {}, ed = edits[s.key] || {}, nd = s.nfl;
     const sp = (s.pick && byId.get(s.pick.player_id)) || sleeperClass.get(s.key);
     const pick = (k, ...rest) => { for (const v of [ed[k], ...rest]) if (v !== undefined && v !== null && v !== '') return v; return null; };
-    const r = { key: s.key, name: seed.name || nd?.name || sp?.name || s.name, added: !!s.added && !s.seed && !s.nfl && !s.pick };
+    const r = { key: s.key, id: sp?.id || s.pick?.player_id || null, name: seed.name || nd?.name || sp?.name || s.name, added: !!s.added && !s.seed && !s.nfl && !s.pick };
     r.pos = pick('pos', nd?.pos, seed.pos, sp?.pos, s.pick?.metadata?.position);
     r.team = pick('team', nd?.team, seed.team, teamNick(sp?.team), teamNick(s.pick?.metadata?.team));
     r.nflPick = pick('nflPick', nd?.overall, seed.nflPick);
@@ -123,6 +123,8 @@ export function classInfo(year) {
   };
   if (sort.col !== 'slot') rows.sort(cmp);
   rows.forEach((r, i) => { r.slot = i < teams * rounds ? pickLabel(Math.floor(i / teams) + 1, (i % teams) + 1) : 'UDFA'; });
+  // No rankings entered yet (a class still months from its draft): grade against the board order instead.
+  if (rows.every(r => r.rank == null)) rows.forEach((r, i) => { r.rank = i + 1; });
 
   const info = { year, rows, weights, sort, teams, rounds, byName: new Map(rows.map(r => [r.key, r])), pre: nfl?.state === 'pre' || !nfl };
   cache.set(year, info);
@@ -205,7 +207,7 @@ export function draftOrder(year) {
     slots.forEach((s, i) => {
       const pickNo = (round - 1) * teams + i + 1, pk = made.get(pickNo);
       const ownerId = pk?.roster_id ?? traded.get(`${round}:${s.rosterId}`) ?? s.rosterId;
-      picks.push({ round, slot: i + 1, pickNo, label: pickLabel(round, i + 1), original: ownerName(lg, s.rosterId), owner: ownerName(lg, ownerId), pick: pk || null });
+      picks.push({ round, slot: i + 1, pickNo, ownerId, label: pickLabel(round, i + 1), original: ownerName(lg, s.rosterId), owner: ownerName(lg, ownerId), pick: pk || null });
     });
   }
   return { year, lg, slots, picks, rounds, teams, projected, basis };
@@ -226,6 +228,90 @@ export function futureOwnership(year) {
   });
 }
 
+/* ================= Grading inputs ================= */
+
+const POSITIONS = ['QB', 'RB', 'WR', 'TE'];
+const NEED_WEIGHT = 0.6; // picks of grade credit per point of need above/below 5
+const gradeCtx = new Map();
+
+// How many players at each position a lineup actually uses (flex spots shared by RB and WR).
+function starterCounts(lg) {
+  const slots = lg.league.roster_positions || [];
+  const count = p => slots.filter(x => x === p).length;
+  const flex = Math.ceil(slots.filter(x => /FLEX/.test(x)).length / 3);
+  return { QB: count('QB') || 1, RB: (count('RB') || 2) + flex, WR: (count('WR') || 2) + flex, TE: count('TE') || 1 };
+}
+
+// Positional need of every roster going into the `year` rookie draft, 0 (stacked) to 10 (thinnest in the league).
+// Rosters and production are the ones from the season before the draft, so it reads as of draft time;
+// for the draft still to come, current dynasty value counts as well.
+function computeNeeds(year, stats, values) {
+  const lg = leagueFor(year - 1) || current();
+  const pos = new Map(state.players.map(p => [p.id, p.pos]));
+  const games = Math.max(1, ...[...stats.values()].map(v => v.gp));
+  const n = starterCounts(lg);
+  // Points per game, discounted for missed time: half the credit depends on being available.
+  const output = id => { const v = stats.get(id); return v ? (v.pts / v.gp) * (0.5 + 0.5 * Math.min(1, v.gp / games)) : 0; };
+  const topSum = (list, k) => list.sort((a, b) => b - a).slice(0, k).reduce((a, b) => a + b, 0);
+  const teams = lg.rosters.map(r => {
+    const out = { rosterId: r.roster_id, name: ownerName(lg, r.roster_id) };
+    for (const p of POSITIONS) {
+      const ids = (r.players || []).filter(id => pos.get(id) === p);
+      out[p] = { ppg: topSum(ids.map(output), n[p]), value: values ? topSum(ids.map(id => values.get(id) || 0), n[p]) : null };
+    }
+    return out;
+  });
+  const last = Math.max(1, teams.length - 1);
+  for (const p of POSITIONS) {
+    const rank = key => new Map([...teams].sort((a, b) => b[p][key] - a[p][key]).map((t, i) => [t.rosterId, i]));
+    const byPpg = rank('ppg'), byValue = values ? rank('value') : null;
+    for (const t of teams) {
+      const parts = [byPpg.get(t.rosterId), ...(byValue ? [byValue.get(t.rosterId)] : [])];
+      t[p].need = (10 * mean(parts)) / last;
+      t[p].ppgRank = byPpg.get(t.rosterId) + 1;
+      t[p].valueRank = byValue ? byValue.get(t.rosterId) + 1 : null;
+    }
+  }
+  return { season: lg.season, starters: n, usesValue: !!values, teams: new Map(teams.map(t => [t.rosterId, t])) };
+}
+
+// Where each player of a past class would go if the draft were re-run today:
+// 60% current dynasty value, 40% fantasy points per team game since being drafted.
+function computeRedraft(cls, statsBySeason, values) {
+  const games = statsBySeason.map(s => Math.max(1, ...[...s.values()].map(v => v.gp)));
+  const total = games.reduce((a, b) => a + b, 0);
+  const rows = cls.rows.map(r => ({
+    key: r.key,
+    value: (r.id && values.get(r.id)) || 0,
+    ppg: r.id ? statsBySeason.reduce((a, s) => a + (s.get(r.id)?.pts || 0), 0) / total : 0,
+  }));
+  const rank = k => new Map([...rows].sort((a, b) => b[k] - a[k]).map((r, i) => [r.key, i + 1]));
+  const rv = rank('value'), rp = rank('ppg');
+  const hasValues = rows.some(r => r.value > 0);
+  const score = r => (hasValues ? 0.6 * rv.get(r.key) + 0.4 * rp.get(r.key) : rp.get(r.key));
+  const out = new Map();
+  [...rows].sort((a, b) => score(a) - score(b) || b.value - a.value).forEach((r, i) => out.set(r.key, { rank: i + 1, value: r.value, ppg: r.ppg, valueRank: rv.get(r.key), ppgRank: rp.get(r.key) }));
+  return out;
+}
+
+// Loads whatever the grades for this class need. Safe to call on every render (cached underneath).
+export async function prepareGrades(year, kind) {
+  year = Number(year);
+  const nflSeason = Number(state.nfl.season), upcoming = year >= upcomingClass();
+  const before = Math.min(year - 1, nflSeason);
+  const [stats, values] = await Promise.all([loadStats(before), loadValues()]);
+  const ctx = { needs: computeNeeds(year, stats, upcoming && values.size ? values : null), redraft: null, asOf: null };
+  const lg = leagueFor(year);
+  if (kind === 'results' && lg?.draft?.status === 'complete' && year <= nflSeason) {
+    const seasons = [];
+    for (let s = year; s <= nflSeason; s++) seasons.push(s);
+    ctx.redraft = computeRedraft(classInfo(year), await Promise.all(seasons.map(loadStats)), values);
+    ctx.asOf = `${new Date().getMonth() + 1}/${new Date().getDate()} Grade`;
+  }
+  gradeCtx.set(year, ctx);
+  return ctx;
+}
+
 /* ================= Mock + Real Results ================= */
 
 export function mockList(year) {
@@ -234,7 +320,7 @@ export function mockList(year) {
 }
 
 export function board(year, kind, idx = 0) {
-  const order = draftOrder(year), cls = classInfo(year);
+  const order = draftOrder(year), cls = classInfo(year), ctx = gradeCtx.get(Number(year)) || {};
   const seedMock = kind === 'mock' ? mockList(year)[idx] : state.seed.results[year] || { picks: [], description: '', gradeColumns: [] };
   const seedByPick = new Map((seedMock.picks || []).map(p => [p.pick, p]));
   const path = kind === 'mock' ? ['mock', year, idx] : ['results', year];
@@ -248,14 +334,19 @@ export function board(year, kind, idx = 0) {
     if (name) taken.add(norm(name));
     const grades = {};
     for (const c of gradeColumns) grades[c] = store.get([...path, 'grades', p.label, c], seedByPick.get(p.label)?.grades?.[c]) || '';
+    const pos = row?.pos || meta?.position || '';
+    const room = name ? ctx.needs?.teams.get(p.ownerId)?.[pos] || null : null;
+    const now = row && ctx.redraft ? ctx.redraft.get(row.key) : null;
     return {
       ...p, via: p.owner === p.original ? '-' : p.original, player: row?.name || name,
-      pos: row?.pos || meta?.position || '', team: row?.team || teamNick(meta?.team) || '',
-      grade: name ? grade(p.pickNo, row?.rank ?? null) : '', grades,
+      pos, team: row?.team || teamNick(meta?.team) || '',
+      need: room ? room.need : null, room,
+      grade: name ? grade(p.pickNo, row?.rank ?? null, room ? (room.need - 5) * NEED_WEIGHT : 0) : '',
+      now, nowGrade: now ? grade(p.pickNo, now.rank) : '', grades,
     };
   });
   const available = cls.rows.filter(r => !taken.has(r.key));
-  return { order, cls, rows, available, gradeColumns, path, description: store.get([...path, 'description'], seedMock.description || '') };
+  return { order, cls, rows, available, gradeColumns, path, needs: ctx.needs || null, asOf: ctx.asOf, description: store.get([...path, 'description'], seedMock.description || '') };
 }
 
 /* ================= Predictions ================= */

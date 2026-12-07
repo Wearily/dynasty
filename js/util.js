@@ -75,9 +75,10 @@ export const teamStyle = name => {
 };
 
 /* ---- pick grade: how far past (or before) the board rank a player went ---- */
-export function grade(pickNo, rank) {
+// `adjust` shifts the gap in picks: filling a real positional need is worth up to +3, a luxury pick up to −3.
+export function grade(pickNo, rank, adjust = 0) {
   if (!isNum(pickNo) || !isNum(rank)) return '';
-  const d = pickNo - rank;
+  const d = Math.round(pickNo - rank + adjust);
   if (d <= -15) return 'F';
   if (d <= -12) return 'D';
   if (d <= -9) return 'C−';
