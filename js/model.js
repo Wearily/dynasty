@@ -377,7 +377,7 @@ export function predictions(lg) {
   const pctOf = r => (r.w + r.l ? r.w / (r.w + r.l) : null);
   const byStanding = rec => (x, y) => (pctOf(rec.get(y.rosterId)) ?? -1) - (pctOf(rec.get(x.rosterId)) ?? -1) || pf.get(y.rosterId) - pf.get(x.rosterId);
   let seeds = null, prev = [];   // playoff seeds from the composite standings, and last round's games
-  const round0Pairs = sd => [[sd[0], sd[3]], [sd[1], sd[2]], [sd[4], sd[5]], [sd[6], sd[9]], [sd[7], sd[8]]];
+  const round0Pairs = sd => [[sd[0], sd[3]], [sd[1], sd[2]], [sd[6], sd[9]], [sd[7], sd[8]]];
   const outcome = g => (g.winner ?? g.pick);
   for (let w = 1; w <= lastWeek(lg); w++) {
     const byId = new Map();
@@ -404,7 +404,7 @@ export function predictions(lg) {
       const lose = i => { const g = prev[i]; const wn = g && outcome(g); return wn == null ? null : wn === g.t1 ? g.t2 : g.t1; };
       const pairs = playoffRound === 0
         ? round0Pairs(seeds)
-        : playoffRound === 1 ? [[win(0), win(1)], [lose(0), lose(1)], [win(3), win(4)], [lose(3), lose(4)]] : [];
+        : playoffRound === 1 ? [[win(0), win(1)], [lose(0), lose(1)], [win(2), win(3)], [lose(2), lose(3)]] : [];
       pairs.forEach(([a, b], i) => {
         if (a == null || b == null) games.push({ key: `${w}-open-${i}`, order: i, t1: null, t2: null, pick: null, winner: null });
         else games.push(settle(a, b, 0, 0, i, [a, b].sort((x, y) => x - y).join('-')));
