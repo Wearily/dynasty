@@ -125,3 +125,8 @@ body { margin: 0; display: flex; flex-direction: column; background: #fff; color
 /* Cell changed by you (overrides the Sleeper / ESPN value); clear the cell to go back to the source */
 .waffle td.ovr { position: relative; }
 .waffle td.ovr::after { content: ""; position: absolute; top: 0; right: 0; border: 4px solid transparent; border-top-color: #e37400; border-right-color: #e37400; }
+
+#suggest { position: fixed; z-index: 31; padding: 4px 0; background: #fff; border-radius: 3px; font: 10pt "Helvetica Neue", Arial, sans-serif;
+  box-shadow: 0 1px 3px rgba(60, 64, 67, .3), 0 4px 8px 3px rgba(60, 64, 67, .15); }
+#suggest .opt { padding: 4px 12px; cursor: pointer; white-space: nowrap; }
+#suggest .opt.on, #suggest .opt:hover { background: #e8f0fe; }

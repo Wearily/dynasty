@@ -123,13 +123,44 @@ function openEditor(cell) {
   if (handler.placeholder) el.placeholder = handler.placeholder;
   const w = Math.max(rect.width + 1, handler.area ? 200 : 64), h = handler.area ? Math.min(Math.max(rect.height, 120), innerHeight - rect.top - 60) : rect.height + 1;
   Object.assign(el.style, { left: `${Math.min(rect.left - 1, innerWidth - w - 4)}px`, top: `${rect.top - 1}px`, width: `${w}px`, height: `${h}px` });
-  let list = null;
+  let list = null, matches = [], hi = -1;
+  const accept = () => { if (hi >= 0 && matches[hi]) { el.value = matches[hi]; return true; } return false; };
   if (handler.list) {
-    list = document.createElement('datalist');
-    list.id = 'editor-list';
-    list.innerHTML = handler.list.map(v => `<option value="${esc(v)}">`).join('');
+    // Autocomplete: words in the typed text must each start a word of the suggestion; whole-name prefixes first.
+    list = document.createElement('div');
+    list.id = 'suggest';
+    Object.assign(list.style, { left: `${rect.left - 1}px`, top: `${rect.bottom + 1}px`, minWidth: `${w}px` });
     document.body.append(list);
-    el.setAttribute('list', 'editor-list');
+    const draw = () => {
+      const q = el.value.trim().toLowerCase();
+      const toks = q.split(/\s+/).filter(Boolean);
+      matches = !q ? [] : handler.list
+        .map(v => ({ v, l: v.toLowerCase() }))
+        .filter(x => x.l !== q && toks.every(t => x.l.split(/[\s.'-]+/).some(wd => wd.startsWith(t))))
+        .sort((x, y) => (y.l.startsWith(q) - x.l.startsWith(q)) || x.l.localeCompare(y.l))
+        .slice(0, 8).map(x => x.v);
+      hi = matches.length ? 0 : -1;
+      paint();
+    };
+    const paint = () => {
+      list.style.display = matches.length ? 'block' : 'none';
+      list.innerHTML = matches.map((m, i) => `<div class="opt${i === hi ? ' on' : ''}" data-i="${i}">${esc(m)}</div>`).join('');
+    };
+    el.addEventListener('input', draw);
+    list.addEventListener('mousedown', e => {
+      const o = e.target.closest('.opt');
+      if (!o) return;
+      e.preventDefault();
+      hi = Number(o.dataset.i); accept(); closeEditor(true);
+    });
+    list.style.display = 'none';
+    el.addEventListener('keydown', e => {
+      if (!matches.length) return;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault(); e.stopImmediatePropagation();
+        hi = (hi + (e.key === 'ArrowDown' ? 1 : -1) + matches.length) % matches.length; paint();
+      } else if (e.key === 'Enter' || e.key === 'Tab') accept();
+    });
   }
   document.body.append(el);
   editor = { el, handler, list };
