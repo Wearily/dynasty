@@ -104,7 +104,7 @@ export async function board(year, kind, idx) {
   const fmtVal = v => (isNum(v) ? (sortKey === 'avg' || sortKey === 'age' ? v.toFixed(1) : Number.isInteger(v) ? String(v) : v.toFixed(2)) : esc(v ?? ''));
   const names = b.available.map(r => r.name);
   const nd = b.needs;
-  const needTip = nd ? `How badly the drafter needed this position, 0–10. Ranks each roster's top ${Object.entries(nd.starters).map(([p, k]) => `${k} ${p}`).join(' / ')} from the ${nd.season} season by points per game (missed games count against)${nd.usesValue ? ' and by current dynasty value' : ''}. The grade moves about one step for every 3–5 points of need.` : '';
+  const needTip = nd ? `How badly the drafter needed this position relative to the rest of their own roster (5 = neutral; a team strong everywhere is not penalised). Ranks each roster's top ${Object.entries(nd.starters).map(([p, k]) => `${k} ${p}`).join(' / ')} from the ${nd.season} season by points per game (missed games count against)${nd.usesValue ? ' and by current dynasty value' : ''}. The grade moves about one step for every 3–5 points of need.` : '';
   const roomTip = (p) => p.room ? `${esc(p.owner)} ${p.pos} room going in: ${p.room.ppg.toFixed(1)} PPG (${ordinal(p.room.ppgRank)} of ${nd.teams.size})${p.room.valueRank ? `, dynasty value ${ordinal(p.room.valueRank)}` : ''}` : '';
   const nowTip = p => p.now ? `Re-draft rank today: ${p.now.rank} (went ${p.pickNo}). Dynasty value ${p.now.value || '—'} (${ordinal(p.now.valueRank)} in class), ${p.now.ppg.toFixed(1)} pts per team game since (${ordinal(p.now.ppgRank)})` : '';
 

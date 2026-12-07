@@ -242,7 +242,8 @@ function starterCounts(lg) {
   return { QB: count('QB') || 1, RB: (count('RB') || 2) + flex, WR: (count('WR') || 2) + flex, TE: count('TE') || 1 };
 }
 
-// Positional need of every roster going into the `year` rookie draft, 0 (stacked) to 10 (thinnest in the league).
+// Positional need of every roster going into the `year` rookie draft: 5 is neutral, higher means that position is weaker
+// than the rest of that roster (each position is first ranked against the league, then compared within the team).
 // Rosters and production are the ones from the season before the draft, so it reads as of draft time;
 // for the draft still to come, current dynasty value counts as well.
 function computeNeeds(year, stats, values) {
@@ -267,10 +268,17 @@ function computeNeeds(year, stats, values) {
     const byPpg = rank('ppg'), byValue = values ? rank('value') : null;
     for (const t of teams) {
       const parts = [byPpg.get(t.rosterId), ...(byValue ? [byValue.get(t.rosterId)] : [])];
-      t[p].need = (10 * mean(parts)) / last;
+      t[p].abs = (10 * mean(parts)) / last;
       t[p].ppgRank = byPpg.get(t.rosterId) + 1;
       t[p].valueRank = byValue ? byValue.get(t.rosterId) + 1 : null;
     }
+  }
+  // Need is relative to the roster itself: a position is a need only if it is weaker than the team's other positions.
+  // A team that is strong everywhere sits at 5 across the board and is not penalised for it.
+  const wsum = POSITIONS.reduce((a, p) => a + n[p], 0);
+  for (const t of teams) {
+    const avg = POSITIONS.reduce((a, p) => a + t[p].abs * n[p], 0) / wsum;
+    for (const p of POSITIONS) t[p].need = Math.max(0, Math.min(10, 5 + (t[p].abs - avg)));
   }
   return { season: lg.season, starters: n, usesValue: !!values, teams: new Map(teams.map(t => [t.rosterId, t])) };
 }
