@@ -5,6 +5,7 @@
  "updated": "2026-12-07",
  "players": [
   {
+   "espnId": "107910",
    "name": "Cam Ward",
    "pos": "QB",
    "college": "Miami",
@@ -18,6 +19,7 @@
    "espnGrade": 92
   },
   {
+   "espnId": "109201",
    "name": "Ashton Jeanty",
    "pos": "RB",
    "college": "Boise St",
@@ -31,6 +33,7 @@
    "espnGrade": 93
   },
   {
+   "espnId": "109190",
    "name": "Tetairoa McMillan",
    "pos": "WR",
    "college": "Arizona",
@@ -44,6 +47,7 @@
    "espnGrade": 91
   },
   {
+   "espnId": "109216",
    "name": "Colston Loveland",
    "pos": "TE",
    "college": "Michigan",
@@ -57,6 +61,7 @@
    "espnGrade": 92
   },
   {
+   "espnId": "109258",
    "name": "Tyler Warren",
    "pos": "TE",
    "college": "Penn State",
@@ -70,6 +75,7 @@
    "espnGrade": 93
   },
   {
+   "espnId": "109232",
    "name": "Emeka Egbuka",
    "pos": "WR",
    "college": "Ohio State",
@@ -83,6 +89,7 @@
    "espnGrade": 87
   },
   {
+   "espnId": "109208",
    "name": "Omarion Hampton",
    "pos": "RB",
    "college": "North Carolina",
@@ -96,6 +103,7 @@
    "espnGrade": 90
   },
   {
+   "espnId": "109383",
    "name": "Matthew Golden",
    "pos": "WR",
    "college": "Texas",
@@ -109,6 +117,7 @@
    "espnGrade": 89
   },
   {
+   "espnId": "109275",
    "name": "Jaxson Dart",
    "pos": "QB",
    "college": "Ole Miss",
@@ -122,6 +131,7 @@
    "espnGrade": 87
   },
   {
+   "espnId": "109245",
    "name": "Jayden Higgins",
    "pos": "WR",
    "college": "Iowa State",
@@ -135,6 +145,7 @@
    "espnGrade": 87
   },
   {
+   "espnId": "109223",
    "name": "Quinshon Judkins",
    "pos": "RB",
    "college": "Ohio State",
@@ -148,6 +159,7 @@
    "espnGrade": 85
   },
   {
+   "espnId": "109302",
    "name": "TreVeyon Henderson",
    "pos": "RB",
    "college": "Ohio State",
@@ -161,6 +173,7 @@
    "espnGrade": 88
   },
   {
+   "espnId": "109204",
    "name": "Luther Burden III",
    "pos": "WR",
    "college": "Missouri",
@@ -174,6 +187,7 @@
    "espnGrade": 86
   },
   {
+   "espnId": "107815",
    "name": "Tyler Shough",
    "pos": "QB",
    "college": "Louisville",
@@ -187,6 +201,7 @@
    "espnGrade": 84
   },
   {
+   "espnId": "109256",
    "name": "Mason Taylor",
    "pos": "TE",
    "college": "LSU",
@@ -200,6 +215,7 @@
    "espnGrade": 87
   },
   {
+   "espnId": "109308",
    "name": "Terrance Ferguson",
    "pos": "TE",
    "college": "Oregon",
@@ -213,6 +229,7 @@
    "espnGrade": 79
   },
   {
+   "espnId": "109335",
    "name": "Elijah Arroyo",
    "pos": "TE",
    "college": "Miami",
@@ -226,6 +243,7 @@
    "espnGrade": 87
   },
   {
+   "espnId": "109212",
    "name": "Tre Harris",
    "pos": "WR",
    "college": "Ole Miss",
@@ -239,6 +257,7 @@
    "espnGrade": 86
   },
   {
+   "espnId": "109424",
    "name": "Jack Bech",
    "pos": "WR",
    "college": "TCU",
@@ -252,6 +271,7 @@
    "espnGrade": 84
   },
   {
+   "espnId": "109323",
    "name": "RJ Harvey",
    "pos": "RB",
    "college": "UCF",
@@ -265,6 +285,7 @@
    "espnGrade": 67
   },
   {
+   "espnId": "109274",
    "name": "Harold Fannin Jr.",
    "pos": "TE",
    "college": "Bowling Green",
@@ -278,6 +299,7 @@
    "espnGrade": 73
   },
   {
+   "espnId": "109392",
    "name": "Kyle Williams",
    "pos": "WR",
    "college": "Washington St",
@@ -291,6 +313,7 @@
    "espnGrade": 79
   },
   {
+   "espnId": "109481",
    "name": "Isaac TeSlaa",
    "pos": "WR",
    "college": "Arkansas",
@@ -304,6 +327,7 @@
    "espnGrade": 58
   },
   {
+   "espnId": "109234",
    "name": "Pat Bryant",
    "pos": "WR",
    "college": "Illinois",
@@ -317,6 +341,7 @@
    "espnGrade": 57
   },
   {
+   "espnId": "109328",
    "name": "Jaylin Noel",
    "pos": "WR",
    "college": "Iowa State",
@@ -330,6 +355,7 @@
    "espnGrade": 85
   },
   {
+   "espnId": "109226",
    "name": "Kaleb Johnson",
    "pos": "RB",
    "college": "Iowa",
@@ -343,6 +369,7 @@
    "espnGrade": 83
   },
   {
+   "espnId": "108599",
    "name": "Savion Williams",
    "pos": "WR",
    "college": "TCU",
@@ -356,6 +383,7 @@
    "espnGrade": 71
   },
   {
+   "espnId": "109250",
    "name": "Jalen Milroe",
    "pos": "QB",
    "college": "Alabama",
@@ -369,6 +397,7 @@
    "espnGrade": 75
   },
   {
+   "espnId": "109320",
    "name": "Dillon Gabriel",
    "pos": "QB",
    "college": "Oregon",
@@ -382,6 +411,7 @@
    "espnGrade": 47
   },
   {
+   "espnId": "109447",
    "name": "Tai Felton",
    "pos": "WR",
    "college": "Maryland",
@@ -395,6 +425,7 @@
    "espnGrade": 77
   },
   {
+   "espnId": "109453",
    "name": "Chimere Dike",
    "pos": "WR",
    "college": "Florida",
@@ -408,6 +439,7 @@
    "espnGrade": 55
   },
   {
+   "espnId": "109443",
    "name": "Bhayshul Tuten",
    "pos": "RB",
    "college": "Virginia Tech",
@@ -421,6 +453,7 @@
    "espnGrade": 64
   },
   {
+   "espnId": "109307",
    "name": "Cam Skattebo",
    "pos": "RB",
    "college": "Arizona St",
@@ -434,6 +467,7 @@
    "espnGrade": 76
   },
   {
+   "espnId": "110155",
    "name": "Dont'e Thornton Jr.",
    "pos": "WR",
    "college": "Tennessee",
@@ -447,6 +481,7 @@
    "espnGrade": 43
   },
   {
+   "espnId": "109431",
    "name": "Arian Smith",
    "pos": "WR",
    "college": "Georgia",
@@ -460,6 +495,7 @@
    "espnGrade": 41
   },
   {
+   "espnId": "109259",
    "name": "Trevor Etienne",
    "pos": "RB",
    "college": "Georgia",
@@ -473,6 +509,7 @@
    "espnGrade": 60
   },
   {
+   "espnId": "109435",
    "name": "Woody Marks",
    "pos": "RB",
    "college": "USC",
@@ -486,6 +523,7 @@
    "espnGrade": 55
   },
   {
+   "espnId": "109364",
    "name": "Jarquez Hunter",
    "pos": "RB",
    "college": "Auburn",
@@ -499,6 +537,7 @@
    "espnGrade": 52
   },
   {
+   "espnId": "109264",
    "name": "Gunnar Helm",
    "pos": "TE",
    "college": "Texas",
@@ -512,6 +551,7 @@
    "espnGrade": 76
   },
   {
+   "espnId": "109312",
    "name": "Dylan Sampson",
    "pos": "RB",
    "college": "Tennessee",
@@ -525,6 +565,7 @@
    "espnGrade": 75
   },
   {
+   "espnId": "109448",
    "name": "Jaylin Lane",
    "pos": "WR",
    "college": "Virginia Tech",
@@ -538,6 +579,7 @@
    "espnGrade": 78
   },
   {
+   "espnId": "109270",
    "name": "Jalen Royals",
    "pos": "WR",
    "college": "Utah State",
@@ -551,6 +593,7 @@
    "espnGrade": 83
   },
   {
+   "espnId": "109229",
    "name": "Elic Ayomanor",
    "pos": "WR",
    "college": "Stanford",
@@ -564,6 +607,7 @@
    "espnGrade": 70
   },
   {
+   "espnId": "110135",
    "name": "Jordan Watkins",
    "pos": "WR",
    "college": "Ole Miss",
@@ -577,6 +621,7 @@
    "espnGrade": 48
   },
   {
+   "espnId": "109192",
    "name": "Shedeur Sanders",
    "pos": "QB",
    "college": "Colorado",
@@ -590,6 +635,7 @@
    "espnGrade": 87
   },
   {
+   "espnId": "109299",
    "name": "Jordan James",
    "pos": "RB",
    "college": "Oregon",
@@ -603,6 +649,7 @@
    "espnGrade": 69
   },
   {
+   "espnId": "109446",
    "name": "Jaydon Blue",
    "pos": "RB",
    "college": "Texas",
@@ -616,6 +663,7 @@
    "espnGrade": 54
   },
   {
+   "espnId": "109437",
    "name": "DJ Giddens",
    "pos": "RB",
    "college": "Kansas St",
@@ -629,6 +677,7 @@
    "espnGrade": 70
   },
   {
+   "espnId": "110131",
    "name": "KeAndre Lambert-Smith",
    "pos": "WR",
    "college": "Auburn",
@@ -642,6 +691,7 @@
    "espnGrade": 40
   },
   {
+   "espnId": "109317",
    "name": "Mitchell Evans",
    "pos": "TE",
    "college": "Notre Dame",
@@ -655,6 +705,7 @@
    "espnGrade": 71
   },
   {
+   "espnId": "109411",
    "name": "Oronde Gadsden II",
    "pos": "TE",
    "college": "Syracuse",
@@ -668,6 +719,7 @@
    "espnGrade": 48
   },
   {
+   "espnId": "109379",
    "name": "Tory Horton",
    "pos": "WR",
    "college": "Colorado St",
@@ -681,6 +733,7 @@
    "espnGrade": 73
   },
   {
+   "espnId": "109397",
    "name": "Jackson Hawes",
    "pos": "TE",
    "college": "Georgia Tech",
@@ -694,6 +747,7 @@
    "espnGrade": 66
   },
   {
+   "espnId": "109416",
    "name": "Robbie Ouzts",
    "pos": "TE",
    "college": "Alabama",
@@ -707,6 +761,7 @@
    "espnGrade": 34
   },
   {
+   "espnId": "109237",
    "name": "Ollie Gordon II",
    "pos": "RB",
    "college": "Oklahoma St",
@@ -720,6 +775,7 @@
    "espnGrade": 46
   },
   {
+   "espnId": "109377",
    "name": "Kyle McCord",
    "pos": "QB",
    "college": "Syracuse",
@@ -733,6 +789,7 @@
    "espnGrade": 56
   },
   {
+   "espnId": "109387",
    "name": "Devin Neal",
    "pos": "RB",
    "college": "Kansas",
@@ -746,6 +803,7 @@
    "espnGrade": 70
   },
   {
+   "espnId": "109386",
    "name": "Will Howard",
    "pos": "QB",
    "college": "Ohio State",
@@ -759,6 +817,7 @@
    "espnGrade": 70
   },
   {
+   "espnId": "109285",
    "name": "Kalel Mullings",
    "pos": "RB",
    "college": "Michigan",
@@ -772,6 +831,7 @@
    "espnGrade": 45
   },
   {
+   "espnId": "109540",
    "name": "Riley Leonard",
    "pos": "QB",
    "college": "Notre Dame",
@@ -785,6 +845,7 @@
    "espnGrade": 54
   },
   {
+   "espnId": "109327",
    "name": "Tahj Brooks",
    "pos": "RB",
    "college": "Texas Tech",
@@ -798,6 +859,7 @@
    "espnGrade": 48
   },
   {
+   "espnId": "109536",
    "name": "Graham Mertz",
    "pos": "QB",
    "college": "Florida",
@@ -811,6 +873,7 @@
    "espnGrade": null
   },
   {
+   "espnId": "109406",
    "name": "Gavin Bartholomew",
    "pos": "TE",
    "college": "Pitt",
@@ -824,6 +887,7 @@
    "espnGrade": 45
   },
   {
+   "espnId": "109417",
    "name": "LaJohntay Wester",
    "pos": "WR",
    "college": "Colorado",
@@ -837,6 +901,7 @@
    "espnGrade": 33
   },
   {
+   "espnId": "109502",
    "name": "Jimmy Horn Jr.",
    "pos": "WR",
    "college": "Colorado",
@@ -850,6 +915,7 @@
    "espnGrade": 34
   },
   {
+   "espnId": "110492",
    "name": "Tommy Mellott",
    "pos": "WR",
    "college": "Montana St",
@@ -863,6 +929,7 @@
    "espnGrade": 35
   },
   {
+   "espnId": "109537",
    "name": "Cam Miller",
    "pos": "QB",
    "college": "N Dakota St",
@@ -876,6 +943,7 @@
    "espnGrade": 35
   },
   {
+   "espnId": "109463",
    "name": "Thomas Fidone II",
    "pos": "TE",
    "college": "Nebraska",
@@ -889,6 +957,7 @@
    "espnGrade": 58
   },
   {
+   "espnId": "109334",
    "name": "Damien Martinez",
    "pos": "RB",
    "college": "Miami",
@@ -902,6 +971,7 @@
    "espnGrade": 66
   },
   {
+   "espnId": "109368",
    "name": "Kurtis Rourke",
    "pos": "QB",
    "college": "Indiana",
@@ -915,6 +985,7 @@
    "espnGrade": 43
   },
   {
+   "espnId": "109394",
    "name": "Brashard Smith",
    "pos": "RB",
    "college": "SMU",
@@ -928,6 +999,7 @@
    "espnGrade": 59
   },
   {
+   "espnId": "109209",
    "name": "Quinn Ewers",
    "pos": "QB",
    "college": "Texas",
@@ -941,6 +1013,7 @@
    "espnGrade": 69
   },
   {
+   "espnId": "109459",
    "name": "Kyle Monangai",
    "pos": "RB",
    "college": "Rutgers",
@@ -954,6 +1027,7 @@
    "espnGrade": 49
   },
   {
+   "espnId": "109279",
    "name": "Tez Johnson",
    "pos": "WR",
    "college": "Oregon",
@@ -967,6 +1041,7 @@
    "espnGrade": 51
   },
   {
+   "espnId": "109389",
    "name": "LeQuint Allen",
    "pos": "RB",
    "college": "Syracuse",
@@ -980,6 +1055,7 @@
    "espnGrade": 50
   },
   {
+   "espnId": "109376",
    "name": "Ricky White III",
    "pos": "WR",
    "college": "UNLV",
@@ -993,6 +1069,7 @@
    "espnGrade": 41
   },
   {
+   "espnId": "109551",
    "name": "Phil Mafah",
    "pos": "RB",
    "college": "Clemson",
@@ -1006,6 +1083,7 @@
    "espnGrade": 36
   },
   {
+   "espnId": "109475",
    "name": "Kaden Prather",
    "pos": "WR",
    "college": "Maryland",
@@ -1019,6 +1097,7 @@
    "espnGrade": 33
   },
   {
+   "espnId": "110497",
    "name": "Caleb Lohner",
    "pos": "TE",
    "college": "Utah",
@@ -1032,6 +1111,7 @@
    "espnGrade": null
   },
   {
+   "espnId": "109491",
    "name": "Konata Mumpfield",
    "pos": "WR",
    "college": "Pitt",
@@ -1045,6 +1125,7 @@
    "espnGrade": 33
   },
   {
+   "espnId": "109643",
    "name": "Dominic Lovett",
    "pos": "WR",
    "college": "Georgia",
@@ -1058,6 +1139,7 @@
    "espnGrade": 39
   },
   {
+   "espnId": "109642",
    "name": "Jacory Croskey-Merritt",
    "pos": "RB",
    "college": "Arizona",
@@ -1071,6 +1153,7 @@
    "espnGrade": 41
   },
   {
+   "espnId": "110177",
    "name": "Moliki Matavao",
    "pos": "TE",
    "college": "UCLA",
@@ -1084,6 +1167,7 @@
    "espnGrade": 56
   },
   {
+   "espnId": "110133",
    "name": "Junior Bergen",
    "pos": "WR",
    "college": "Montana",
@@ -1097,6 +1181,7 @@
    "espnGrade": null
   },
   {
+   "espnId": "109338",
    "name": "Luke Lachey",
    "pos": "TE",
    "college": "Iowa",

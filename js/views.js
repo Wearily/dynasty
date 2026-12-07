@@ -2,7 +2,7 @@
 // register a handler here and carry its id; app.js wires the events.
 import { state, current, leagueFor, ownerStyle, loadMatchups, upcomingClass } from './data.js';
 import * as model from './model.js';
-import { esc, isNum, num, fixed, loose, pct, usDate, isoDate, scale2, scale3, teamStyle, yy, TEAM_NAME } from './util.js';
+import { esc, isNum, num, fixed, loose, pct, usDate, isoDate, scale2, scale3, teamStyle, yy, TEAM_NAME, withFace, withLogo } from './util.js';
 
 export const handlers = new Map();
 let nextId = 0;
@@ -63,9 +63,9 @@ export function dataSource(year) {
       const v = r[k], fz = FROZEN[k] || '';
       switch (k) {
         case 'slot': return td(r.slot, `c ${fz}${round < 0 ? ' udfa' : ''}`, round >= 0 ? `background:${ROUND_BG[round % ROUND_BG.length]}` : '');
-        case 'name': return td(esc(r.name) + (r.added ? `<span class="x"${on({ click: () => model.removePlayer(year, r.key) })} title="Remove row">×</span>` : ''), fz);
+        case 'name': return td(withFace(esc(r.name), r.espnId, !!r.team) + (r.added ? `<span class="x"${on({ click: () => model.removePlayer(year, r.key) })} title="Remove row">×</span>` : ''), fz);
         case 'pos': return td(esc(v), `${fz} edit`, '', on({ value: v || '', commit: t => model.setCell(year, r.key, 'pos', t.trim().toUpperCase()) }));
-        case 'team': return td(esc(v), `b c ${fz} edit`, teamStyle(v), on({ value: v || '', list: TEAM_LIST, commit: set(r, 'team') }));
+        case 'team': return td(withLogo(esc(v), v), `b c ${fz} edit`, teamStyle(v), on({ value: v || '', list: TEAM_LIST, commit: set(r, 'team') }));
         case 'nflPick': return td(v == null ? '' : (r.pickProjected ? '~' : '') + esc(v), `${fz} edit${r.pickProjected ? ' proj' : ''}`, '', on({ value: r.pickProjected ? '' : v ?? '', commit: t => model.setCell(year, r.key, 'nflPick', num(t) ?? t.trim()) }) + (r.pickProjected ? ' title="Projected from ESPN prospect rank — the NFL draft has not happened yet"' : ''));
         case 'on': return td(check(r.on), 'c click', '', on({ click: () => model.setCell(year, r.key, 'on', !r.on) }));
         case 'drafted': return td(esc(v), 'c');
@@ -117,9 +117,9 @@ export async function board(year, kind, idx) {
     let left;
     if (p) {
       const proj = kind === 'mock'
-        ? td(esc(p.player), 'bl edit', '', on({ value: p.player, list: names, commit: t => [...b.path, 'picks', p.label, t.trim() || null] }))
-        : td(esc(p.player), 'bl');
-      left = td(p.label) + owner(p.owner) + (p.via === '-' ? td('-') : owner(p.via)) + proj + td(esc(p.pos)) + td(esc(p.team), 'b c', teamStyle(p.team))
+        ? td(withFace(esc(p.player), p.espnId, !!p.team), 'bl edit', '', on({ value: p.player, list: names, commit: t => [...b.path, 'picks', p.label, t.trim() || null] }))
+        : td(withFace(esc(p.player), p.espnId, !!p.team), 'bl');
+      left = td(p.label) + owner(p.owner) + (p.via === '-' ? td('-') : owner(p.via)) + proj + td(esc(p.pos)) + td(withLogo(esc(p.team), p.team), 'b c', teamStyle(p.team))
         + td(isNum(p.need) ? p.need.toFixed(1) : '', 'r', isNum(p.need) ? `background:${needShade(p.need)}` : '', p.room ? ` title="${roomTip(p)}"` : '')
         + td(p.grade, 'b c', '', p.now ? ` title="${esc(nowTip(p))}"` : '')
         ;
@@ -127,7 +127,7 @@ export async function board(year, kind, idx) {
       left = td('UDFA', 'udfa') + td() + td() + td('', 'bl') + td().repeat(4 + g + live);
     }
     const right = a
-      ? td(esc(a.name), 'bl clip') + td(fmtVal(val(a)), 'r', isNum(val(a)) ? `background:${shade(val(a))}` : '') + td(esc(a.pos)) + td(esc(a.team), 'b c', teamStyle(a.team))
+      ? td(withFace(esc(a.name), a.espnId, !!a.team), 'bl clip') + td(fmtVal(val(a)), 'r', isNum(val(a)) ? `background:${shade(val(a))}` : '') + td(esc(a.pos)) + td(withLogo(esc(a.team), a.team), 'b c', teamStyle(a.team))
       : td('', 'bl') + td().repeat(3);
     const desc = hasDesc && i === 0 ? td(esc(b.description), 'bl2 desc edit', '', ` rowspan="${n}"` + on({ value: b.description, area: true, commit: t => [...b.path, 'description', t] })) : '';
     body += `<tr>${left}${right}${desc}</tr>`;

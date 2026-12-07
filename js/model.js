@@ -86,6 +86,7 @@ export function classInfo(year) {
     const sp = (s.pick && byId.get(s.pick.player_id)) || sleeperClass.get(s.key);
     const pick = (k, ...rest) => { for (const v of [ed[k], ...rest]) if (v !== undefined && v !== null && v !== '') return v; return null; };
     const r = { key: s.key, id: sp?.id || s.pick?.player_id || null, name: seed.name || nd?.name || sp?.name || s.name, added: !!s.added && !s.seed && !s.nfl && !s.pick };
+    r.espnId = nd?.espnId || sp?.espnId || null;
     r.pos = pick('pos', nd?.pos, seed.pos, sp?.pos, s.pick?.metadata?.position);
     r.team = pick('team', nd?.team, seed.team, teamNick(sp?.team), teamNick(s.pick?.metadata?.team));
     r.nflPick = pick('nflPick', nd?.overall, seed.nflPick);
@@ -342,7 +343,7 @@ export function board(year, kind, idx = 0) {
     const room = name ? ctx.needs?.teams.get(p.ownerId)?.[pos] || null : null;
     const now = row && ctx.redraft ? ctx.redraft.get(row.key) : null;
     return {
-      ...p, via: p.owner === p.original ? '-' : p.original, player: row?.name || name,
+      ...p, via: p.owner === p.original ? '-' : p.original, player: row?.name || name, espnId: row?.espnId || null,
       pos, team: row?.team || teamNick(meta?.team) || '',
       need: room ? room.need : null, room,
       // One grade. Once the draft has happened it is hindsight: where he'd go in a re-draft today vs. where he went.

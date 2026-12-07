@@ -2,7 +2,7 @@ import { state, loadAll, current, leagueFor, upcomingClass, loadMatchups, clearG
 import * as model from './model.js';
 import * as store from './store.js';
 import * as views from './views.js';
-import { yy, esc } from './util.js';
+import { yy, esc, ui, setFaces } from './util.js';
 
 const $ = id => document.getElementById(id);
 const sheet = $('sheet'), tabsEl = $('tabs');
@@ -88,6 +88,16 @@ function route() {
   render({ keepScroll: same });
   tabsEl.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
+$('faces').checked = ui.faces;
+$('faces').addEventListener('change', e => { setFaces(e.target.checked); render({ keepScroll: true }); });
+// A headshot that 404s on one ESPN path is retried on the other (pro / college); then it is dropped.
+sheet.addEventListener('error', e => {
+  const img = e.target;
+  if (!(img instanceof HTMLImageElement) || !img.classList.contains('face')) return;
+  const order = (img.dataset.order || '').split(','), step = Number(img.dataset.step) + 1;
+  if (step < order.length) { img.dataset.step = step; img.src = `https://a.espncdn.com/i/headshots/${order[step]}/players/full/${img.dataset.id}.png`; }
+  else img.style.visibility = 'hidden';
+}, true);
 $('season').addEventListener('change', e => { location.hash = `${e.target.value}/${active}`; });
 
 /* ---- cell editing ---- */

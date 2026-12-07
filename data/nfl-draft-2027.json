@@ -5,6 +5,7 @@
  "updated": "2026-12-07",
  "players": [
   {
+   "espnId": "4582818",
    "name": "Jeremiah Smith",
    "pos": "WR",
    "college": "Ohio State",
@@ -18,6 +19,7 @@
    "espnGrade": null
   },
   {
+   "espnId": "4582828",
    "name": "Drew Mestemaker",
    "pos": "QB",
    "college": "Oklahoma St",
@@ -31,6 +33,7 @@
    "espnGrade": null
   },
   {
+   "espnId": "4582825",
    "name": "Charlie Becker",
    "pos": "WR",
    "college": "Indiana",
@@ -44,6 +47,7 @@
    "espnGrade": null
   },
   {
+   "espnId": "4582871",
    "name": "Austin Simmons",
    "pos": "QB",
    "college": "Missouri",
@@ -57,6 +61,7 @@
    "espnGrade": null
   },
   {
+   "espnId": "4582839",
    "name": "CJ Carr",
    "pos": "QB",
    "college": "Notre Dame",
@@ -70,6 +75,7 @@
    "espnGrade": null
   },
   {
+   "espnId": "4582874",
    "name": "Jackson Harris",
    "pos": "WR",
    "college": "LSU",
@@ -83,6 +89,7 @@
    "espnGrade": null
   },
   {
+   "espnId": "4582831",
    "name": "Darian Mensah",
    "pos": "QB",
    "college": "Miami",
@@ -96,6 +103,7 @@
    "espnGrade": null
   },
   {
+   "espnId": "4582844",
    "name": "Nick Marsh",
    "pos": "WR",
    "college": "Indiana",
@@ -109,6 +117,7 @@
    "espnGrade": null
   },
   {
+   "espnId": "4582863",
    "name": "Reed Harris",
    "pos": "WR",
    "college": "Arizona St",
@@ -122,6 +131,7 @@
    "espnGrade": null
   },
   {
+   "espnId": "4582827",
    "name": "Jadan Baugh",
    "pos": "RB",
    "college": "Florida",
@@ -135,6 +145,7 @@
    "espnGrade": null
   },
   {
+   "espnId": "4582855",
    "name": "KJ Duff",
    "pos": "WR",
    "college": "Rutgers",
@@ -148,6 +159,7 @@
    "espnGrade": null
   },
   {
+   "espnId": "4582838",
    "name": "Jamari Johnson",
    "pos": "TE",
    "college": "Oregon",
@@ -161,6 +173,7 @@
    "espnGrade": null
   },
   {
+   "espnId": "4582877",
    "name": "Arch Manning",
    "pos": "QB",
    "college": "Texas",
@@ -174,6 +187,7 @@
    "espnGrade": null
   },
   {
+   "espnId": "4582837",
    "name": "Dante Moore",
    "pos": "QB",
    "college": "Oregon",
@@ -187,6 +201,7 @@
    "espnGrade": null
   },
   {
+   "espnId": "4582840",
    "name": "Trey'Dez Green",
    "pos": "TE",
    "college": "LSU",
@@ -200,6 +215,7 @@
    "espnGrade": null
   },
   {
+   "espnId": "4582833",
    "name": "Trinidad Chambliss",
    "pos": "QB",
    "college": "Ole Miss",
@@ -213,6 +229,7 @@
    "espnGrade": null
   },
   {
+   "espnId": "4582873",
    "name": "Luke Reynolds",
    "pos": "TE",
    "college": "Virginia Tech",
@@ -226,6 +243,7 @@
    "espnGrade": null
   },
   {
+   "espnId": "4582829",
    "name": "Cam Coleman",
    "pos": "WR",
    "college": "Texas",
@@ -239,6 +257,7 @@
    "espnGrade": null
   },
   {
+   "espnId": "4582875",
    "name": "LaNorris Sellers",
    "pos": "QB",
    "college": "South Carolina",
@@ -252,6 +271,7 @@
    "espnGrade": null
   },
   {
+   "espnId": "4582851",
    "name": "Ryan Coleman-Williams",
    "pos": "WR",
    "college": "Alabama",
@@ -265,6 +285,7 @@
    "espnGrade": null
   },
   {
+   "espnId": "4582895",
    "name": "Deuce Alexander",
    "pos": "WR",
    "college": "Ole Miss",
@@ -278,6 +299,7 @@
    "espnGrade": null
   },
   {
+   "espnId": "4582878",
    "name": "Dylan Riley",
    "pos": "RB",
    "college": "Boise St",
@@ -291,6 +313,7 @@
    "espnGrade": null
   },
   {
+   "espnId": "4582897",
    "name": "Junior Sherrill",
    "pos": "WR",
    "college": "Vanderbilt",
@@ -304,6 +327,7 @@
    "espnGrade": null
   },
   {
+   "espnId": "4582899",
    "name": "Wayshawn Parker",
    "pos": "RB",
    "college": "Utah",
@@ -317,6 +341,7 @@
    "espnGrade": null
   },
   {
+   "espnId": "4582903",
    "name": "Bryant Wesco Jr.",
    "pos": "WR",
    "college": "Clemson",
@@ -330,6 +355,7 @@
    "espnGrade": null
   },
   {
+   "espnId": "4582908",
    "name": "Kewan Lacy",
    "pos": "RB",
    "college": "Ole Miss",
@@ -343,6 +369,7 @@
    "espnGrade": null
   },
   {
+   "espnId": "4582914",
    "name": "Brendan Sorsby",
    "pos": "QB",
    "college": null,
@@ -356,6 +383,7 @@
    "espnGrade": null
   },
   {
+   "espnId": "4582915",
    "name": "Amare Thomas",
    "pos": "WR",
    "college": "Houston",
@@ -369,6 +397,7 @@
    "espnGrade": null
   },
   {
+   "espnId": "4582916",
    "name": "DJ Vonnahme",
    "pos": "TE",
    "college": "Iowa",
@@ -382,6 +411,7 @@
    "espnGrade": null
   },
   {
+   "espnId": "4582919",
    "name": "Jayden Maiava",
    "pos": "QB",
    "college": "USC",
@@ -395,6 +425,7 @@
    "espnGrade": null
   },
   {
+   "espnId": "4582920",
    "name": "Ryan Wingo",
    "pos": "WR",
    "college": "Texas",
@@ -408,6 +439,7 @@
    "espnGrade": null
   },
   {
+   "espnId": "4582923",
    "name": "Jordan Faison",
    "pos": "WR",
    "college": "Notre Dame",
@@ -421,6 +453,7 @@
    "espnGrade": null
   },
   {
+   "espnId": "4582926",
    "name": "Cooper Barkate",
    "pos": "WR",
    "college": "Miami",
@@ -434,6 +467,7 @@
    "espnGrade": null
   },
   {
+   "espnId": "4582929",
    "name": "Wyatt Young",
    "pos": "WR",
    "college": "Oklahoma St",

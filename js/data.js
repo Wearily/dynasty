@@ -31,7 +31,7 @@ const idbSet = (key, val) => idb().then(db => new Promise(res => {
 })).catch(() => {});
 
 async function loadPlayers(force) {
-  const cached = await idbGet('players');
+  const cached = await idbGet('players2');
   if (cached && !force && Date.now() - cached.at < 24 * 3600e3) return cached.list;
   try {
     const all = await sleeper('/players/nfl');
@@ -39,9 +39,9 @@ async function loadPlayers(force) {
     for (const p of Object.values(all)) {
       if (!SKILL.has(p.position) || !p.full_name) continue;
       list.push({ id: p.player_id, name: p.full_name, pos: p.position, team: p.team || null, birth: p.birth_date || null,
-        rank: p.search_rank ?? null, rookieYear: Number(p.metadata?.rookie_year) || null, college: p.college || null });
+        rank: p.search_rank ?? null, rookieYear: Number(p.metadata?.rookie_year) || null, college: p.college || null, espnId: p.espn_id || null });
     }
-    await idbSet('players', { at: Date.now(), list });
+    await idbSet('players2', { at: Date.now(), list });
     return list;
   } catch (e) {
     if (cached) return cached.list;

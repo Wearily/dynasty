@@ -91,3 +91,22 @@ export function grade(pickNo, rank, adjust = 0) {
   if (d <= 7) return 'A';
   return 'A+';
 }
+
+/* ---- Player faces and NFL logos (ESPN CDN), toggled from the top bar ---- */
+export const ui = { faces: (() => { try { return localStorage.getItem('dynasty.faces') === '1'; } catch { return false; } })() };
+export const setFaces = on => { ui.faces = on; try { localStorage.setItem('dynasty.faces', on ? '1' : '0'); } catch {} };
+const CDN = 'https://a.espncdn.com/i';
+const NICK_ABBR = Object.fromEntries(Object.entries(TEAM_NAME).map(([a, n]) => [n, a]));
+const LOGO_ABBR = { WAS: 'wsh' };
+// html: already-escaped cell text. Adds the image on the left inside the same cell.
+export function withFace(html, espnId, hasTeam = true) {
+  if (!ui.faces) return html;
+  const order = hasTeam ? 'nfl,college-football' : 'college-football,nfl';
+  const img = espnId ? `<img class="face" loading="lazy" alt="" data-id="${espnId}" data-order="${order}" data-step="0" src="${CDN}/headshots/${order.split(',')[0]}/players/full/${espnId}.png">` : '<span class="face"></span>';
+  return `<span class="wi">${img}<span class="wt">${html}</span></span>`;
+}
+export function withLogo(html, team) {
+  const abbr = NICK_ABBR[team] || (TEAM_NAME[team] ? team : null);
+  if (!ui.faces || !abbr) return html;
+  return `<span class="wi"><img class="logo" loading="lazy" alt="" src="${CDN}/teamlogos/nfl/500/${(LOGO_ABBR[abbr] || abbr).toLowerCase()}.png"><span class="wt">${html}</span></span>`;
+}
