@@ -211,10 +211,10 @@ export async function predictionsView(season) {
   put(s0, 4, td('<i><u>Predictions</u></i>', 'gold l', 'background:#ffff00'));
   put(s0, 5, td(`${a.right}-${a.wrong}`, 'b r gold', 'background:#ffff00'));
   put(s0, 6, td(pct(a.pct), 'b gold rr', isNum(a.pct) ? `background:${scale3([0, 1], 0.5)(a.pct)}` : ''));
-  put(s0 + 1, 0, td('Team', 'b hd'));
+  put(s0 + 1, 0, td('Team', 'b hd fc fcm'));
   p.weeks.forEach((wk, i) => put(s0 + 1, i + 1, td(esc(wk.title.replace('Week ', '').replace(' - PLAYOFF ', ' · P')), 'b c hd', '', ` title="${esc(wk.title)}"`)));
   p.owners.forEach((o, ri) => {
-    put(s0 + 2 + ri, 0, owner(o.name, 'b'));
+    put(s0 + 2 + ri, 0, owner(o.name, 'b fc fcm'));
     p.weeks.forEach((wk, i) => {
       const g = wk.games.find(x => x.t1 === o.rosterId || x.t2 === o.rosterId);
       if (!g) return put(s0 + 2 + ri, i + 1, td());
