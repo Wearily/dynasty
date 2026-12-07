@@ -285,14 +285,12 @@ function computeNeeds(year, stats, values) {
 }
 
 // Where each player of a past class would go if the draft were re-run today:
-// 60% current dynasty value, 40% fantasy points per team game since being drafted.
+// 60% current dynasty value, 40% fantasy points per game played since being drafted.
 function computeRedraft(cls, statsBySeason, values) {
-  const games = statsBySeason.map(s => Math.max(1, ...[...s.values()].map(v => v.gp)));
-  const total = games.reduce((a, b) => a + b, 0);
   const rows = cls.rows.map(r => ({
     key: r.key,
     value: (r.id && values.get(r.id)) || 0,
-    ppg: r.id ? statsBySeason.reduce((a, s) => a + (s.get(r.id)?.pts || 0), 0) / total : 0,
+    ppg: r.id ? (gp => (gp ? statsBySeason.reduce((a, s) => a + (s.get(r.id)?.pts || 0), 0) / gp : 0))(statsBySeason.reduce((a, s) => a + (s.get(r.id)?.gp || 0), 0)) : 0,
   }));
   const rank = k => new Map([...rows].sort((a, b) => b[k] - a[k]).map((r, i) => [r.key, i + 1]));
   const rv = rank('value'), rp = rank('ppg');
