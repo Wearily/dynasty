@@ -150,7 +150,7 @@ export function draftOrderView(year) {
   const ruleHead = basis ? `${gap}<td class="b c" colspan="7">Draft Order Rule — ${basis.season} season${basis.decided ? '' : ' <span class="note">(standings so far; champion and toilet-bowl loser assumed from seeds)</span>'}</td>` : '';
   const ruleCols = basis ? gap + ['Pick', 'Team', 'Seed', 'Record', 'PF', 'Max PF', 'RULE'].map(h => td(h, 'b c')).join('') : '';
   const head = `<tr class="frozen"><td class="b c" colspan="3">Pick Ownership</td><td class="fz"></td><td class="b c" colspan="3">Current Pick Order${o.projected ? ' <span class="note">(projected)</span>' : ''}</td>${ruleHead}${future.map(f => `${gap}<td class="b c" colspan="3">${yy(f.season)} Pick Ownership</td>`).join('')}</tr>
-    <tr class="frozen hdr">${td('Round', 'b c')}${td('Owner', 'b c')}${td('Original', 'b c')}<td class="fz"></td>${td('Pick', 'b c')}${td('Original', 'b c')}${td('Owner', 'b c')}${ruleCols}${future.map(() => `${gap}${td('Round', 'b c')}${td('Owner', 'b c')}${td('Original', 'b c')}`).join('')}</tr>`;
+    <tr class="frozen hdr">${td('Round', 'b c')}${td('Owner', 'b c')}${td('Original', 'b c')}<td class="fz"></td>${td('Pick', 'b c')}${td('Owner', 'b c')}${td('Original', 'b c')}${ruleCols}${future.map(() => `${gap}${td('Round', 'b c')}${td('Owner', 'b c')}${td('Original', 'b c')}`).join('')}</tr>`;
   // When Sleeper already has the real order, flag any slot where it differs from what the rule gives.
   const body = o.picks.map((p, i) => {
     const end = p.slot === o.teams && p.round < o.rounds ? ' dbl' : '';
@@ -171,7 +171,7 @@ export function draftOrderView(year) {
       const e = (i + 1) % o.teams === 0 && i + 1 < f.rows.length ? ' dbl' : '';
       return `${gap}${td(r.round, `c${e}`, `background:${ROUND_FILL[(r.round - 1) % ROUND_FILL.length]}`)}${owner(r.owner, `i${e}`)}${owner(r.original, e.trim())}`;
     }).join('');
-    return `<tr>${td(p.round, `c${end}`, `background:${fill}`)}${owner(p.owner, `i${end}`)}${owner(p.original, end.trim())}<td class="fz"></td>${td(p.slot === 1 ? `<u>${p.label}</u>` : p.label, `c${end}`, p.round % 2 ? '' : 'background:#efefef')}${owner(p.original, end.trim())}${owner(p.owner, end.trim())}${rule}${fut}</tr>`;
+    return `<tr>${td(p.round, `c${end}`, `background:${fill}`)}${owner(p.owner, `i${end}`)}${owner(p.original, end.trim())}<td class="fz"></td>${td(p.slot === 1 ? `<u>${p.label}</u>` : p.label, `c${end}`, p.round % 2 ? '' : 'background:#efefef')}${owner(p.owner, end.trim())}${p.original === p.owner ? td('', end.trim()) : owner(p.original, end.trim())}${rule}${fut}</tr>`;
   }).join('');
   return table(widths, head, body);
 }
