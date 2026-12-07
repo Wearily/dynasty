@@ -98,7 +98,7 @@ export const setFaces = on => { ui.faces = on; try { localStorage.setItem('dynas
 const CDN = 'https://a.espncdn.com/i';
 const NICK_ABBR = Object.fromEntries(Object.entries(TEAM_NAME).map(([a, n]) => [n, a]));
 const LOGO_ABBR = { WAS: 'wsh' };
-const DARK_LOGO = new Set(['NYJ']); // the standard logo disappears on the team's dark cell colour
+const DARK_LOGO = new Set(['NYJ', 'LAR']); // the standard logo blends into the team's cell colour
 
 // html: already-escaped cell text. Adds the image on the left inside the same cell.
 export function withFace(html, espnId, hasTeam = true) {
