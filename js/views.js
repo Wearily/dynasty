@@ -130,31 +130,46 @@ export function board(year, kind, idx) {
 
 /* ================= Draft Order ================= */
 
+const RULE_BG = r => (r === 'Champion' ? '#93c47d' : r === 'Toilet Bowl Loser' ? '#e06666' : /excluding champion/.test(r) ? '#d9ead3' : /non-toilet/.test(r) ? '#ffe599' : '#f4cccc');
 const ROUND_FILL = ['#b7e1cd', '#ffe599', '#f4c7c3', '#efefef', '#cfe2f3', '#d9d2e9'];
 
 export function draftOrderView(year) {
   const o = model.draftOrder(year), future = year >= upcomingClass() ? model.futureOwnership(year) : [];
-  const widths = [51, 84, 84, 4, 84, 84, 84, ...future.flatMap(() => [30, 51, 84, 84])];
-  const head = `<tr class="frozen"><td class="b c" colspan="3">Pick Ownership</td><td class="fz"></td><td class="b c" colspan="3">Current Pick Order${o.projected ? ' <span class="note">(projected)</span>' : ''}</td>${future.map(f => `<td class="gap"></td><td class="b c" colspan="3">${yy(f.season)} Pick Ownership</td>`).join('')}</tr>
-    <tr class="frozen hdr">${td('Round', 'b c')}${td('Owner', 'b c')}${td('Original', 'b c')}<td class="fz"></td>${td('Pick', 'b c')}${td('Original', 'b c')}${td('Owner', 'b c')}${future.map(() => `<td class="gap"></td>${td('Round', 'b c')}${td('Owner', 'b c')}${td('Original', 'b c')}`).join('')}</tr>`;
+  const basis = o.basis, rules = basis?.order || [];
+  const RW = [30, 44, 84, 44, 56, 70, 70, 290];
+  const widths = [51, 84, 84, 4, 84, 84, 84, ...(basis ? RW : []), ...future.flatMap(() => [30, 51, 84, 84])];
+  const gap = '<td class="gap"></td>';
+  const ruleHead = basis ? `${gap}<td class="b c" colspan="7">Draft Order Rule — ${basis.season} season${basis.decided ? '' : ' <span class="note">(standings so far; champion and toilet-bowl loser assumed from seeds)</span>'}</td>` : '';
+  const ruleCols = basis ? gap + ['Pick', 'Team', 'Seed', 'Record', 'PF', 'Max PF', 'RULE'].map(h => td(h, 'b c')).join('') : '';
+  const head = `<tr class="frozen"><td class="b c" colspan="3">Pick Ownership</td><td class="fz"></td><td class="b c" colspan="3">Current Pick Order${o.projected ? ' <span class="note">(projected)</span>' : ''}</td>${ruleHead}${future.map(f => `${gap}<td class="b c" colspan="3">${yy(f.season)} Pick Ownership</td>`).join('')}</tr>
+    <tr class="frozen hdr">${td('Round', 'b c')}${td('Owner', 'b c')}${td('Original', 'b c')}<td class="fz"></td>${td('Pick', 'b c')}${td('Original', 'b c')}${td('Owner', 'b c')}${ruleCols}${future.map(() => `${gap}${td('Round', 'b c')}${td('Owner', 'b c')}${td('Original', 'b c')}`).join('')}</tr>`;
+  // When Sleeper already has the real order, flag any slot where it differs from what the rule gives.
   const body = o.picks.map((p, i) => {
     const end = p.slot === o.teams && p.round < o.rounds ? ' dbl' : '';
     const fill = ROUND_FILL[(p.round - 1) % ROUND_FILL.length];
-    const rule = o.slots[p.slot - 1].rule;
+    let rule = '';
+    if (basis) {
+      const r = rules[i];
+      if (!r) rule = gap + td().repeat(7);
+      else {
+        const off = !o.projected && o.picks[i].original !== r.name;
+        rule = gap + td(`1.${String(i + 1).padStart(2, '0')}`, 'c') + owner(r.name, off ? 'i' : '') + td(r.seed, 'c') + td(`${r.wins}-${r.losses}${r.ties ? `-${r.ties}` : ''}`, 'c')
+          + td(r.pf.toFixed(2), 'r') + td(r.mpf.toFixed(2), 'r b') + td(esc(r.rule) + (off ? ' — Sleeper order differs' : ''), 'clip', `background:${RULE_BG(r.rule)}`, ` title="${esc(r.rule)}"`);
+      }
+    }
     const fut = future.map(f => {
       const r = f.rows[i];
-      if (!r) return '<td class="gap"></td>' + td().repeat(3);
+      if (!r) return gap + td().repeat(3);
       const e = (i + 1) % o.teams === 0 && i + 1 < f.rows.length ? ' dbl' : '';
-      return `<td class="gap"></td>${td(r.round, `c${e}`, `background:${ROUND_FILL[(r.round - 1) % ROUND_FILL.length]}`)}${owner(r.owner, `i${e}`)}${owner(r.original, e.trim())}`;
+      return `${gap}${td(r.round, `c${e}`, `background:${ROUND_FILL[(r.round - 1) % ROUND_FILL.length]}`)}${owner(r.owner, `i${e}`)}${owner(r.original, e.trim())}`;
     }).join('');
-    return `<tr>${td(p.round, `c${end}`, `background:${fill}`)}${owner(p.owner, `i${end}`)}${owner(p.original, end.trim())}<td class="fz"></td>${td(p.slot === 1 ? `<u>${p.label}</u>` : p.label, `c${end}`, p.round % 2 ? '' : 'background:#efefef', rule ? ` title="${esc(rule)}"` : '')}${owner(p.original, end.trim())}${owner(p.owner, end.trim())}${fut}</tr>`;
+    return `<tr>${td(p.round, `c${end}`, `background:${fill}`)}${owner(p.owner, `i${end}`)}${owner(p.original, end.trim())}<td class="fz"></td>${td(p.slot === 1 ? `<u>${p.label}</u>` : p.label, `c${end}`, p.round % 2 ? '' : 'background:#efefef')}${owner(p.original, end.trim())}${owner(p.owner, end.trim())}${rule}${fut}</tr>`;
   }).join('');
   return table(widths, head, body);
 }
 
 /* ================= Predictions ================= */
 
-const RULE_BG = r => (r === 'Champion' ? '#93c47d' : r === 'Toilet Bowl Loser' ? '#e06666' : /excluding champion/.test(r) ? '#d9ead3' : /non-toilet/.test(r) ? '#ffe599' : '#f4cccc');
 
 export async function predictionsView(season) {
   const lg = leagueFor(season);

@@ -173,7 +173,12 @@ export function finishOrder(lg) {
     ...tier(playoff.filter(id => id !== champ), 'playoff (excluding champion)'),
     { rosterId: champ, rule: 'Champion' },
   ].filter(o => o.rosterId != null);
-  return { order, decided };
+  // The numbers the rule is applied to, so the sheet can show its working.
+  for (const o of order) {
+    const r = lg.rosters.find(x => x.roster_id === o.rosterId);
+    Object.assign(o, { name: ownerName(lg, o.rosterId), seed: ids.indexOf(o.rosterId) + 1, wins: r.settings.wins, losses: r.settings.losses, ties: r.settings.ties || 0, pf: pf(r), mpf: mpf(r) });
+  }
+  return { order, decided, season: lg.season };
 }
 
 export function draftOrder(year) {
@@ -181,6 +186,7 @@ export function draftOrder(year) {
   const own = leagueFor(year), prev = leagueFor(year - 1);
   const lg = own || current();
   let slots = null, projected = false;
+  const basis = prev ? finishOrder(prev) : null;
   const d = own?.draft;
   if (d?.slot_to_roster_id) slots = Object.entries(d.slot_to_roster_id).sort((a, b) => a[0] - b[0]).map(([, rosterId]) => ({ rosterId }));
   else if (d?.draft_order) {
@@ -188,7 +194,7 @@ export function draftOrder(year) {
       .map(([userId]) => ({ rosterId: own.rosters.find(r => r.owner_id === userId)?.roster_id }));
     if (slots.some(s => s.rosterId == null)) slots = null;
   }
-  if (!slots && prev) { const f = finishOrder(prev); slots = f.order; projected = !f.decided; }
+  if (!slots && basis) { slots = basis.order; projected = !basis.decided; }
   if (!slots) slots = lg.rosters.map(r => ({ rosterId: r.roster_id }));
   const rounds = d?.settings?.rounds || lg.league.settings.draft_rounds || 4;
   const teams = slots.length;
@@ -202,7 +208,7 @@ export function draftOrder(year) {
       picks.push({ round, slot: i + 1, pickNo, label: pickLabel(round, i + 1), original: ownerName(lg, s.rosterId), owner: ownerName(lg, ownerId), pick: pk || null });
     });
   }
-  return { year, lg, slots, picks, rounds, teams, projected };
+  return { year, lg, slots, picks, rounds, teams, projected, basis };
 }
 
 // Seasons after `year` that already have traded picks: ownership only, the order is not known yet.
