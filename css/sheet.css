@@ -121,3 +121,7 @@ body { margin: 0; display: flex; flex-direction: column; background: #fff; color
 .wt { overflow: hidden; text-overflow: ellipsis; }
 .face { width: 18px; height: 18px; flex: none; border-radius: 50%; object-fit: cover; object-position: top; background: #e8eaed; }
 .logo { width: 16px; height: 16px; flex: none; object-fit: contain; }
+
+/* Cell changed by you (overrides the Sleeper / ESPN value); clear the cell to go back to the source */
+.waffle td.ovr { position: relative; }
+.waffle td.ovr::after { content: ""; position: absolute; top: 0; right: 0; border: 4px solid transparent; border-top-color: #e37400; border-right-color: #e37400; }

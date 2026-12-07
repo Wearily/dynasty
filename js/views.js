@@ -64,9 +64,9 @@ export function dataSource(year) {
       switch (k) {
         case 'slot': return td(r.slot, `c ${fz}${round < 0 ? ' udfa' : ''}`, round >= 0 ? `background:${ROUND_BG[round % ROUND_BG.length]}` : '');
         case 'name': return td(withFace(esc(r.name), r.espnId, !!r.team) + (r.added ? `<span class="x"${on({ click: () => model.removePlayer(year, r.key) })} title="Remove row">×</span>` : ''), fz);
-        case 'pos': return td(esc(v), `${fz} edit`, '', on({ value: v || '', commit: t => model.setCell(year, r.key, 'pos', t.trim().toUpperCase()) }));
-        case 'team': return td(withLogo(esc(v), v), `b c ${fz} edit`, teamStyle(v), on({ value: v || '', list: TEAM_LIST, commit: set(r, 'team') }));
-        case 'nflPick': return td(v == null ? '' : (r.pickProjected ? '~' : '') + esc(v), `${fz} edit${r.pickProjected ? ' proj' : ''}`, '', on({ value: r.pickProjected ? '' : v ?? '', commit: t => model.setCell(year, r.key, 'nflPick', num(t) ?? t.trim()) }) + (r.pickProjected ? ' title="Projected from ESPN prospect rank — the NFL draft has not happened yet"' : ''));
+        case 'pos': return td(esc(v), `${fz} edit${r.edited.has('pos') ? ' ovr' : ''}`, '', on({ value: v || '', commit: t => model.setCell(year, r.key, 'pos', t.trim().toUpperCase()) }));
+        case 'team': return td(withLogo(esc(v), v), `b c ${fz} edit${r.edited.has('team') ? ' ovr' : ''}`, teamStyle(v), on({ value: v || '', list: TEAM_LIST, commit: set(r, 'team') }));
+        case 'nflPick': return td(v == null ? '' : (r.pickProjected ? '~' : '') + esc(v), `${fz} edit${r.pickProjected ? ' proj' : ''}${r.edited.has('nflPick') ? ' ovr' : ''}`, '', on({ value: r.pickProjected ? '' : v ?? '', commit: t => model.setCell(year, r.key, 'nflPick', num(t) ?? t.trim()) }) + (r.pickProjected ? ' title="Projected from ESPN prospect rank — the NFL draft has not happened yet"' : ''));
         case 'on': return td(check(r.on), 'c click', '', on({ click: () => model.setCell(year, r.key, 'on', !r.on) }));
         case 'drafted': return td(esc(v), 'c');
         case 'available': return td(r.available ? 'TRUE' : 'FALSE', 'c sm');

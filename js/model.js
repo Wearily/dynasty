@@ -86,6 +86,7 @@ export function classInfo(year) {
     const sp = (s.pick && byId.get(s.pick.player_id)) || sleeperClass.get(s.key);
     const pick = (k, ...rest) => { for (const v of [ed[k], ...rest]) if (v !== undefined && v !== null && v !== '') return v; return null; };
     const r = { key: s.key, id: sp?.id || s.pick?.player_id || null, name: seed.name || nd?.name || sp?.name || s.name, added: !!s.added && !s.seed && !s.nfl && !s.pick };
+    r.edited = new Set(Object.keys(ed).filter(k => ed[k] != null && ed[k] !== ''));
     r.espnId = nd?.espnId || sp?.espnId || null;
     r.pos = pick('pos', nd?.pos, seed.pos, sp?.pos, s.pick?.metadata?.position);
     r.team = pick('team', nd?.team, seed.team, teamNick(sp?.team), teamNick(s.pick?.metadata?.team));
