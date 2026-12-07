@@ -35,6 +35,7 @@ const SCALED = new Set([...model.RATING_KEYS, 'avgAll', 'weighted']);
 const NUM_EDIT = new Set(['adrian', 'sleeper', 'ktc', 'value', 'floor', 'ceiling', 'room', 'skill', 'news', 'year1', 'year2', 'ppr', 'capital', 'injury', 'ras', 'grade', 'bonus', 'posNeed']);
 const TWO_DP = new Set(['ageRate', 'ras', 'grade', 'avgAll', 'weighted']);
 const FROZEN = { slot: 'fc', name: 'fc fcm', pos: 'fc', team: 'fc', nflPick: 'fc fend' };
+const SORTABLE = ['adrian', 'sleeper', 'ktc', 'diff', 'avg', 'value', 'floor', 'ceiling', 'room', 'skill', 'age', 'ageRate', 'news', 'year1', 'year2', 'ppr', 'capital', 'injury', 'ras', 'grade', 'bonus', 'posNeed', 'avgAll', 'weighted'];
 export const DS_LABEL = Object.fromEntries(DS.map(([k, h]) => [k, h || 'Draft']));
 
 export function dataSource(year) {
@@ -44,8 +45,6 @@ export function dataSource(year) {
   scales.diff = scale3(rows.map(r => r.diff), 0);
   const set = (r, k, parse) => text => model.setCell(year, r.key, k, parse ? parse(text) : text.trim());
 
-  const sortRow = `<tr class="frozen"><td class="b fc">SORT&gt;</td>${DS.slice(1).map(([k]) =>
-    td(check(sort.col === k) + (sort.col === k ? `<span class="dir">${sort.dir === 'asc' ? '▲' : '▼'}</span>` : ''), `c click ${FROZEN[k] || ''}${RANKING.has(k) ? ' rk' : ''}`, '', on({ click: () => model.toggleSort(year, k) }))).join('')}</tr>`;
   const groupRow = `<tr class="frozen">${td(year, 'b c fc', 'background:#d9ead3')}
     <td class="b c m fc fcm" colspan="2" rowspan="2">Player</td><td class="b c m fc fend" colspan="2" rowspan="2">Draft<br>Details</td>
     <td class="b c m" rowspan="2">ON<br>BOARD</td><td class="b c m" colspan="3" rowspan="2">Draft Board</td>
@@ -87,7 +86,7 @@ export function dataSource(year) {
     return `<tr${r.on ? '' : ' class="off"'}>${cells.join('')}</tr>`;
   }).join('');
   const addRow = `<tr>${td('UDFA', 'c udfa fc')}${td('', 'fc fcm edit add', '', on({ value: '', placeholder: 'Add player…', commit: t => model.addPlayer(year, t) }))}${td('', 'fc')}${td('', 'fc')}${td('', 'fc fend')}${DS.slice(5).map(([k]) => td('', RANKING.has(k) ? 'rk' : '')).join('')}</tr>`;
-  return table(DS.map(c => c[2]), sortRow + groupRow + weightRow + nameRow, body + addRow);
+  return table(DS.map(c => c[2]), groupRow + weightRow + nameRow, body + addRow);
 }
 
 /* ================= Mock + Real Results ================= */
@@ -96,7 +95,7 @@ export async function board(year, kind, idx) {
   await model.prepareGrades(year, kind);
   const b = model.board(year, kind, idx), { cls } = b;
   const g = 0, live = 0, hasDesc = kind === 'mock';
-  const widths = [58, 72, 62, 150, 44, 96, 46, 58, 132, 56, 36, 96, ...(hasDesc ? [250] : [])];
+  const widths = [58, 72, 62, 150, 44, 96, 46, 58, 132, 84, 36, 96, ...(hasDesc ? [250] : [])];
   const sortKey = cls.sort.col, sortLabel = DS_LABEL[sortKey] || 'Value';
   const val = r => r[sortKey];
   const shade = scale2(b.available.map(val), cls.sort.dir === 'asc');
@@ -109,7 +108,7 @@ export async function board(year, kind, idx) {
   const nowTip = p => p.now ? `Re-draft rank today: ${p.now.rank} (went ${p.pickNo}). Dynasty value ${p.now.value || '—'} (${ordinal(p.now.valueRank)} in class), ${p.now.ppg.toFixed(1)} pts per team game since (${ordinal(p.now.ppgRank)})` : '';
 
   const head = `<tr class="frozen"><td class="b c" colspan="3">Pick Details${b.order.projected ? ' <span class="note">(projected order)</span>' : ''}</td><td class="b c bl" colspan="${5 + g + live}">Mock Draft</td><td class="b c bl${hasDesc ? '' : ' br2'}" colspan="4">Available</td>${hasDesc ? '<td class="b c m bl2" rowspan="2">Description</td>' : ''}</tr>
-    <tr class="frozen hdr">${['Pick', 'Drafter', 'Via'].map(h => td(h, 'b')).join('')}${td('Proj', 'b bl')}${td('Pos', 'b')}${td('Team', 'b')}${td('Need', 'b', '', ` title="${esc(needTip)}"`)}${td('Grade', 'b', '', ` title="${b.hindsight ? 'Live: where the player would go in a re-draft today (dynasty value + production since) vs. where he went, adjusted for the positional need at draft time' : 'Pick vs. board rank, adjusted for positional need'}"`)}${td('Player', 'b bl')}${td(esc(sortLabel), 'b clip', '', ` title="Sorted by ${esc(sortLabel)} — change it on the Data Source tab"`)}${td('Pos', 'b')}${td('Team', 'b')}</tr>`;
+    <tr class="frozen hdr">${['Pick', 'Drafter', 'Via'].map(h => td(h, 'b')).join('')}${td('Proj', 'b bl')}${td('Pos', 'b')}${td('Team', 'b')}${td('Need', 'b', '', ` title="${esc(needTip)}"`)}${td('Grade', 'b', '', ` title="${b.hindsight ? 'Live: where the player would go in a re-draft today (dynasty value + production since) vs. where he went, adjusted for the positional need at draft time' : 'Pick vs. board rank, adjusted for positional need'}"`)}${td('Player', 'b bl')}${td(`<span class="dd"><span>${esc(sortLabel)}</span><span class="dir">${cls.sort.dir === 'asc' ? '▲' : '▼'}</span><span class="caret">▾</span></span>`, 'b clip click', '', ` title="Sort by — click to change"` + on({ menu: SORTABLE.map(k => ({ label: DS_LABEL[k], on: k === sortKey, pick: () => model.toggleSort(year, k) })) }))}${td('Pos', 'b')}${td('Team', 'b')}</tr>`;
 
   const n = Math.max(b.rows.length + 6, b.available.length + 2);
   let body = '';

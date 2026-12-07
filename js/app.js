@@ -140,11 +140,33 @@ function openEditor(cell) {
   });
   el.addEventListener('blur', () => setTimeout(() => { if (editor?.el === el) closeEditor(true); }, 0));
 }
+let menuEl = null;
+function closeMenu() { menuEl?.remove(); menuEl = null; }
+function openMenu(cell, items) {
+  closeMenu();
+  menuEl = document.createElement('div');
+  menuEl.id = 'dropdown';
+  menuEl.innerHTML = items.map((it, i) => `<div class="opt${it.on ? ' on' : ''}" data-i="${i}">${esc(it.label)}</div>`).join('');
+  const r = cell.getBoundingClientRect();
+  document.body.append(menuEl);
+  menuEl.style.minWidth = r.width + 'px';
+  menuEl.style.left = Math.min(r.left, innerWidth - menuEl.offsetWidth - 4) + 'px';
+  menuEl.style.top = Math.min(r.bottom, Math.max(4, innerHeight - menuEl.offsetHeight - 4)) + 'px';
+  menuEl.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
+  menuEl.addEventListener('click', e => {
+    const o = e.target.closest('.opt');
+    if (!o) return;
+    items[Number(o.dataset.i)].pick(); closeMenu(); model.invalidate(); render({ keepScroll: true });
+  });
+}
+document.addEventListener('mousedown', e => { if (menuEl && !e.target.closest('#dropdown') && !e.target.closest('[data-h]')) closeMenu(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
 sheet.addEventListener('click', e => {
   const hit = e.target.closest('[data-h]');
   if (!hit || !sheet.contains(hit)) return;
   const handler = views.handlers.get(hit.dataset.h);
   if (!handler) return;
+  if (handler.menu) { openMenu(hit, handler.menu); return; }
   if (handler.click) { handler.click(); model.invalidate(); render({ keepScroll: true }); }
   else openEditor(hit);
 });
