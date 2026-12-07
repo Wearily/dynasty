@@ -223,8 +223,8 @@ export async function predictionsView(season) {
     r++;
     for (const g of wk.games) {
       const score = g.winner != null ? ` title="${esc(p.names.get(g.t1))} ${g.p1.toFixed(2)} – ${g.p2.toFixed(2)} ${esc(p.names.get(g.t2))}"` : '';
-      put(r, 0, owner(p.names.get(g.t1))); put(r, 1, owner(p.names.get(g.t2)));
-      put(r, 2, td(esc(g.pick != null ? p.names.get(g.pick) : ''), 'click pickc', g.pick != null ? ownerStyle(p.names.get(g.pick)) : '', on({ click: () => model.cyclePick(lg, wk.week, g) }) + ' title="Click to pick the winner"'));
+      put(r, 0, g.t1 == null ? td() : owner(p.names.get(g.t1))); put(r, 1, g.t2 == null ? td() : owner(p.names.get(g.t2)));
+      put(r, 2, td(esc(g.pick != null ? p.names.get(g.pick) : ''), 'click pickc', g.pick != null ? ownerStyle(p.names.get(g.pick)) : '', g.t1 == null ? '' : on({ click: () => model.cyclePick(lg, wk.week, g) }) + ' title="Click to pick the winner"'));
       put(r, 3, td(esc(g.winner != null ? p.names.get(g.winner) : ''), '', g.winner != null ? ownerStyle(p.names.get(g.winner)) : '', score));
       r++;
     }

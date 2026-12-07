@@ -16,7 +16,6 @@ Pick a season at the top; each season has:
 | Grade | One grade per pick, nudged by the drafter's positional need (relative to the rest of that roster, 5 = neutral; from the prior season's roster production in Sleeper stats, plus FantasyCalc dynasty value for the draft still to come). Before a draft: pick vs. board rank. After it: live hindsight — where the player would go in a re-draft today (60% FantasyCalc 1-QB dynasty value, 40% points since) vs. where he went. |
 | Draft Order | Sleeper traded picks. Before the draft order is set on Sleeper it is worked out from the standings with the league rule (toilet-bowl loser first, champion last, lower max-PF earlier within each tier). |
 | Predictions | Matchups, winners and records from Sleeper; click a Proj Winner cell to make a pick. |
-| Dynasty Power Rankings | Typed in. |
 
 ## Where the data lives
 

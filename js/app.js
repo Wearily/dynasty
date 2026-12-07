@@ -22,7 +22,6 @@ function buildTabs() {
   if (leagueFor(y)?.draft && leagueFor(y).draft.status !== 'pre_draft') list.push({ id: 'results', label: `${yy(y)} Real Results`, render: () => views.board(y, 'results') });
   list.push({ id: 'order', label: `${yy(y)} Draft Order`, render: () => views.draftOrderView(y) });
   list.push({ id: 'pred', label: `${season}-${String(season + 1).slice(3)} Predictions`, render: () => views.predictionsView(season), tall: true });
-  list.push({ id: 'power', label: 'Dynasty Power Rankings', render: () => views.powerView() });
   tabs = list;
   tabsEl.innerHTML = tabs.map(t => `<a href="#${season}/${t.id}" data-tab="${t.id}">${esc(t.label)}</a>`).join('');
   $('season').innerHTML = seasons().map(s => `<option value="${s}"${s === season ? ' selected' : ''}>${span(s)}</option>`).join('');

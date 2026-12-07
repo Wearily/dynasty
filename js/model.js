@@ -366,35 +366,62 @@ export function predictions(lg) {
   const bump = (rec, win, lose) => { rec.get(win).w++; rec.get(lose).l++; };
   let right = 0, called = 0;
   const weeks = [];
+  // Points scored so far (real weeks only): breaks ties between equal records.
+  const pf = new Map(owners.map(o => [o.rosterId, 0]));
+  for (let w = 1; w <= Math.min(through, lastWeek(lg)); w++) for (const m of lg.matchups?.[w - 1] || []) if (pf.has(m.roster_id)) pf.set(m.roster_id, pf.get(m.roster_id) + (m.points || 0));
+  const pctOf = r => (r.w + r.l ? r.w / (r.w + r.l) : null);
+  const byStanding = rec => (x, y) => (pctOf(rec.get(y.rosterId)) ?? -1) - (pctOf(rec.get(x.rosterId)) ?? -1) || pf.get(y.rosterId) - pf.get(x.rosterId);
+  let seeds = null, prev = [];   // playoff seeds from the composite standings, and last round's games
+  const round0Pairs = sd => [[sd[0], sd[3]], [sd[1], sd[2]], [sd[4], sd[5]], [sd[6], sd[9]], [sd[7], sd[8]]];
+  const outcome = g => (g.winner ?? g.pick);
   for (let w = 1; w <= lastWeek(lg); w++) {
     const byId = new Map();
     for (const m of lg.matchups?.[w - 1] || []) if (m.matchup_id != null) { if (!byId.has(m.matchup_id)) byId.set(m.matchup_id, []); byId.get(m.matchup_id).push(m); }
     const seeded = seedWeeks[w] || [];
     const games = [];
-    for (const [id, pair] of [...byId].sort((a, b) => a[0] - b[0])) {
-      if (pair.length !== 2) continue;
-      let [a, b] = pair.sort((x, y) => x.roster_id - y.roster_id);
-      const si = seeded.findIndex(s => (s[0] === names.get(a.roster_id) && s[1] === names.get(b.roster_id)) || (s[0] === names.get(b.roster_id) && s[1] === names.get(a.roster_id)));
-      if (si >= 0 && seeded[si][0] === names.get(b.roster_id)) [a, b] = [b, a];
-      const key = [a.roster_id, b.roster_id].sort((x, y) => x - y).join('-');
-      const seedPick = si >= 0 ? [a, b].find(t => names.get(t.roster_id) === seeded[si][2])?.roster_id : undefined;
+    const settle = (a, b, ptsA, ptsB, order, key, seedPick) => {
       const pick = store.get(['pred', season, w, key], seedPick) ?? null;
-      const played = w <= through && (a.points > 0 || b.points > 0) && a.points !== b.points;
-      const winner = played ? (a.points > b.points ? a : b).roster_id : null;
-      const other = id2 => (id2 === a.roster_id ? b.roster_id : a.roster_id);
+      const played = w <= through && (ptsA > 0 || ptsB > 0) && ptsA !== ptsB;
+      const winner = played ? (ptsA > ptsB ? a : b) : null;
+      const other = id2 => (id2 === a ? b : a);
       if (winner != null) bump(real, winner, other(winner));
       if (pick != null) bump(proj, pick, other(pick));
       const c = winner ?? pick;
       if (c != null) bump(comp, c, other(c));
       if (winner != null && pick != null) { called++; if (winner === pick) right++; }
-      games.push({ key, order: si >= 0 ? si : 99 + id, t1: a.roster_id, t2: b.roster_id, p1: a.points, p2: b.points, pick, winner });
+      return { key, order, t1: a, t2: b, p1: ptsA, p2: ptsB, pick, winner };
+    };
+    const playoffRound = w - start;
+    if (playoffRound === 0) seeds = [...owners].sort(byStanding(comp)).map(o => o.rosterId);
+    if (playoffRound >= 0 && w > through) {
+      // Not played yet: matchups come from the composite standings, not Sleeper's.
+      const win = i => (prev[i] && prev[i].t1 != null ? outcome(prev[i]) ?? null : null);
+      const lose = i => { const g = prev[i]; const wn = g && outcome(g); return wn == null ? null : wn === g.t1 ? g.t2 : g.t1; };
+      const pairs = playoffRound === 0
+        ? round0Pairs(seeds)
+        : playoffRound === 1 ? [[win(0), win(1)], [lose(0), lose(1)], [win(3), win(4)], [lose(3), lose(4)]] : [];
+      pairs.forEach(([a, b], i) => {
+        if (a == null || b == null) games.push({ key: `${w}-open-${i}`, order: i, t1: null, t2: null, pick: null, winner: null });
+        else games.push(settle(a, b, 0, 0, i, [a, b].sort((x, y) => x - y).join('-')));
+      });
+    } else {
+      for (const [id, pair] of [...byId].sort((a, b) => a[0] - b[0])) {
+        if (pair.length !== 2) continue;
+        let [a, b] = pair.sort((x, y) => x.roster_id - y.roster_id);
+        const si = seeded.findIndex(s => (s[0] === names.get(a.roster_id) && s[1] === names.get(b.roster_id)) || (s[0] === names.get(b.roster_id) && s[1] === names.get(a.roster_id)));
+        if (si >= 0 && seeded[si][0] === names.get(b.roster_id)) [a, b] = [b, a];
+        const key = [a.roster_id, b.roster_id].sort((x, y) => x - y).join('-');
+        const seedPick = si >= 0 ? [a, b].find(t => names.get(t.roster_id) === seeded[si][2])?.roster_id : undefined;
+        games.push(settle(a.roster_id, b.roster_id, a.points, b.points, si >= 0 ? si : 99 + id, key, seedPick));
+      }
+      games.sort((x, y) => x.order - y.order);
     }
-    games.sort((x, y) => x.order - y.order);
+    prev = games;
+    if (playoffRound === 0 && w <= through) prev = round0Pairs(seeds).map(([a, b]) => games.find(g => (g.t1 === a && g.t2 === b) || (g.t1 === b && g.t2 === a)) || { t1: null });
     if (games.length) weeks.push({ week: w, title: `Week ${w}${w >= start ? ` - PLAYOFF ${w - start + 1}` : ''}`, games });
   }
-  const pctOf = r => (r.w + r.l ? r.w / (r.w + r.l) : null);
   const table = rec => owners.map(o => ({ ...o, ...rec.get(o.rosterId), pct: pctOf(rec.get(o.rosterId)) }));
-  const ranked = rec => table(rec).filter(r => r.pct != null).sort((a, b) => b.pct - a.pct);
+  const ranked = rec => table(rec).filter(r => r.pct != null).sort((a, b) => b.pct - a.pct || pf.get(b.rosterId) - pf.get(a.rosterId));
   const fin = finishOrder(lg);
   return {
     season, owners, names, weeks,
