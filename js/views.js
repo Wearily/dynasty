@@ -187,7 +187,7 @@ export async function predictionsView(season) {
   const put = (r, c, html) => { (grid[r] = grid[r] || [])[c] = html; };
   const span = (r, c, k, html) => { put(r, c, html); for (let i = 1; i < k; i++) put(r, c + i, ''); };
 
-  // Real, Composite and Proj standings side by side: rank, team, record, win %.
+  // Real, Composite and Predicted standings side by side: rank, team, record, win %.
   const standing = (c0, title, list) => {
     const s = scale3(list.map(x => x.pct));
     span(0, c0, 4, td(title, 'b c hd', '', ' colspan="4"'));
@@ -200,7 +200,7 @@ export async function predictionsView(season) {
       put(2 + i, c0 + 3, td(pct(x.pct), 'r', isNum(x.pct) ? `background:${s(x.pct)}` : ''));
     });
   };
-  standing(0, 'Real', p.realRank); standing(4, 'Composite', p.compRank); standing(8, 'Proj', p.projRank);
+  standing(0, 'Real', p.realRank); standing(4, 'Composite', p.compRank); standing(8, 'Predicted', p.projRank);
   const FROZEN_ROWS = n + 2;
 
   // Weeks down the left
@@ -208,7 +208,7 @@ export async function predictionsView(season) {
   const top = r;
   for (const wk of p.weeks) {
     span(r++, 0, 4, td(wk.title, 'b c hd', '', ' colspan="4"'));
-    ['Team 1', 'Team 2', 'Proj Winner', 'Winner'].forEach((h, i) => put(r, i, td(h, 'b')));
+    ['Team 1', 'Team 2', 'Predicted Winner', 'Winner'].forEach((h, i) => put(r, i, td(h, 'b')));
     r++;
     for (const g of wk.games) {
       const score = g.winner != null ? ` title="${esc(p.names.get(g.t1))} ${g.p1.toFixed(2)} – ${g.p2.toFixed(2)} ${esc(p.names.get(g.t2))}"` : '';
@@ -224,7 +224,7 @@ export async function predictionsView(season) {
   put(ar, 7, td(pct(a.pct), 'b gold rr', isNum(a.pct) ? `background:${scale3([0, 1], 0.5)(a.pct)}` : ''));
 
   const rowsHtml = (from, to, cls) => { let out = ''; for (let i = from; i < to; i++) { let tr = ''; for (let c = 0; c < W; c++) { const cell = grid[i]?.[c]; tr += cell === undefined ? td() : cell; } out += `<tr${cls ? ` class="${cls}"` : ''}>${tr}</tr>`; } return out; };
-  return table(Array.from({ length: W }, (_, i) => 84), rowsHtml(0, FROZEN_ROWS, 'frozen'), rowsHtml(FROZEN_ROWS, Math.max(r, ar + 1) + 1));
+  return table(Array.from({ length: W }, () => 104), rowsHtml(0, FROZEN_ROWS, 'frozen'), rowsHtml(FROZEN_ROWS, Math.max(r, ar + 1) + 1));
 }
 
 /* ================= Power Rankings ================= */
