@@ -23,7 +23,7 @@ const ROUND_BG = ['#cfe2f3', '#fff2cc', '#f4cccc', '#ead1dc', '#d9ead3', '#d9d2e
 const DS = [
   // key, header, width, kind
   ['slot', '', 52], ['name', 'Name', 138], ['pos', 'Pos', 34], ['team', 'Team', 92], ['nflPick', 'NFL Draft Pick', 44],
-  ['on', 'ON', 46], ['drafted', 'Drafted', 54], ['available', 'Available?', 58], ['notes', 'Notes', 120],
+  ['on', 'ON', 46], ['drafted', 'Drafted', 54], ['notes', 'Notes', 120],
   ['adrian', 'Adrian', 50], ['sleeper', 'Sleeper', 54], ['ktc', 'KTC', 48], ['diff', 'S/A Val Diff', 48], ['avg', 'AVG', 48],
   ['value', 'Value Rating', 58], ['floor', 'Floor', 50], ['ceiling', 'Ceiling', 50], ['room', 'Room', 50], ['skill', 'Skill', 50],
   ['birthday', 'Birthday', 74], ['age', 'Age (Season Start)', 40], ['ageRate', 'Age Rate', 54], ['news', 'News', 50], ['year1', 'Year 1', 50],
@@ -47,10 +47,10 @@ export function dataSource(year) {
 
   const groupRow = `<tr class="frozen">${td(year, 'b c fc', 'background:#d9ead3')}
     <td class="b c m fc fcm" colspan="2" rowspan="2">Player</td><td class="b c m fc fend" colspan="2" rowspan="2">Draft<br>Details</td>
-    <td class="b c m" rowspan="2">ON<br>BOARD</td><td class="b c m" colspan="3" rowspan="2">Draft Board</td>
+    <td class="b c m" rowspan="2">ON<br>BOARD</td><td class="b c m" colspan="2" rowspan="2">Draft Board</td>
     <td class="b c m rk" colspan="5" rowspan="2">RANKINGS</td><td class="b c" colspan="20">Draft Rating System</td></tr>`;
   const total = model.RATING_KEYS.reduce((a, k) => a + weights[k], 0);
-  const weightRow = `<tr class="frozen"><td class="b c m fc" rowspan="2">Draft</td>${DS.slice(14).map(([k]) => {
+  const weightRow = `<tr class="frozen"><td class="b c m fc" rowspan="2">Draft</td>${DS.slice(13).map(([k]) => {
     if (k === 'avgAll') return td(pct(total), 'b r');
     if (!model.RATING_KEYS.includes(k)) return td();
     return td(pct(weights[k]), 'b r edit', '', on({ value: String(Math.round(weights[k] * 1e4) / 100), commit: t => { const v = num(t.replace('%', '')); model.invalidate(); return v == null ? null : ['class', year, 'weights', k, v / 100]; } }));
@@ -64,12 +64,11 @@ export function dataSource(year) {
       switch (k) {
         case 'slot': return td(r.slot, `c ${fz}${round < 0 ? ' udfa' : ''}`, round >= 0 ? `background:${ROUND_BG[round % ROUND_BG.length]}` : '');
         case 'name': return td(withFace(esc(r.name), r.espnId, !!r.team) + (r.added ? `<span class="x"${on({ click: () => model.removePlayer(year, r.key) })} title="Remove row">×</span>` : ''), fz);
-        case 'pos': return td(esc(v), `${fz} edit${r.edited.has('pos') ? ' ovr' : ''}`, '', on({ value: v || '', commit: t => model.setCell(year, r.key, 'pos', t.trim().toUpperCase()) }));
-        case 'team': return td(withLogo(esc(v), v), `b c ${fz} edit${r.edited.has('team') ? ' ovr' : ''}`, teamStyle(v), on({ value: v || '', list: TEAM_LIST, commit: set(r, 'team') }));
-        case 'nflPick': return td(v == null ? '' : (r.pickProjected ? '~' : '') + esc(v), `${fz} edit${r.pickProjected ? ' proj' : ''}${r.edited.has('nflPick') ? ' ovr' : ''}`, '', on({ value: r.pickProjected ? '' : v ?? '', commit: t => model.setCell(year, r.key, 'nflPick', num(t) ?? t.trim()) }) + (r.pickProjected ? ' title="Projected from ESPN prospect rank — the NFL draft has not happened yet"' : ''));
+        case 'pos': return r.locked ? td(esc(v), fz) : td(esc(v), `${fz} edit${r.edited.has('pos') ? ' ovr' : ''}`, '', on({ value: v || '', commit: t => model.setCell(year, r.key, 'pos', t.trim().toUpperCase()) }));
+        case 'team': return r.locked ? td(withLogo(esc(v), v), `b c ${fz}`, teamStyle(v)) : td(withLogo(esc(v), v), `b c ${fz} edit${r.edited.has('team') ? ' ovr' : ''}`, teamStyle(v), on({ value: v || '', list: TEAM_LIST, commit: set(r, 'team') }));
+        case 'nflPick': return r.locked ? td(esc(v ?? ''), fz) : td(v == null ? '' : (r.pickProjected ? '~' : '') + esc(v), `${fz} edit${r.pickProjected ? ' proj' : ''}${r.edited.has('nflPick') ? ' ovr' : ''}`, '', on({ value: r.pickProjected ? '' : v ?? '', commit: t => model.setCell(year, r.key, 'nflPick', num(t) ?? t.trim()) }) + (r.pickProjected ? ' title="Projected from ESPN prospect rank — the NFL draft has not happened yet"' : ''));
         case 'on': return td(check(r.on), 'c click', '', on({ click: () => model.setCell(year, r.key, 'on', !r.on) }));
         case 'drafted': return td(esc(v), 'c');
-        case 'available': return td(r.available ? 'TRUE' : 'FALSE', 'c sm');
         case 'notes': return td(esc(v), 'edit clip', '', on({ value: v || '', commit: set(r, 'notes') }) + (v ? ` title="${esc(v)}"` : ''));
         case 'diff': return td(isNum(v) ? v : '', 'r rk', v ? `background:${scales.diff(v)}` : '');
         case 'avg': return td(fixed(v, 1), 'r rk');
@@ -182,37 +181,26 @@ export function draftOrderView(year) {
 export async function predictionsView(season) {
   const lg = leagueFor(season);
   await loadMatchups(lg);
-  const p = model.predictions(lg), n = p.owners.length, W = Math.max(10, n + 3);
+  const p = model.predictions(lg), n = p.owners.length, W = 12;
   const grid = [];
   const put = (r, c, html) => { (grid[r] = grid[r] || [])[c] = html; };
   const span = (r, c, k, html) => { put(r, c, html); for (let i = 1; i < k; i++) put(r, c + i, ''); };
 
-  // Records blocks (frozen)
-  const block = (r0, title, rec) => {
-    const s = scale3(rec.map(x => x.pct));
-    span(r0, 0, n, td(title, 'b c hd', '', ` colspan="${n}"`));
-    rec.forEach((x, i) => {
-      put(r0 + 1, i, owner(x.name, 'b'));
-      put(r0 + 2, i, td(x.w + x.l ? `${x.w}-${x.l}` : '', ''));
-      put(r0 + 3, i, td(pct(x.pct), 'r', isNum(x.pct) ? `background:${s(x.pct)}` : ''));
+  // Real, Composite and Proj standings side by side: rank, team, record, win %.
+  const standing = (c0, title, list) => {
+    const s = scale3(list.map(x => x.pct));
+    span(0, c0, 4, td(title, 'b c hd', '', ' colspan="4"'));
+    ['Rank', 'Team', 'Record', 'Win Perc'].forEach((h, i) => put(1, c0 + i, td(h, 'b clip hd')));
+    list.forEach((x, i) => {
+      const style = i < (lg.league.settings.playoff_teams || 4) ? 'b' : i >= n - 4 ? 'i' : '';
+      put(2 + i, c0, td(i + 1, `c ${style}`));
+      put(2 + i, c0 + 1, owner(x.name));
+      put(2 + i, c0 + 2, td(x.w + x.l ? `${x.w}-${x.l}` : '', 'c'));
+      put(2 + i, c0 + 3, td(pct(x.pct), 'r', isNum(x.pct) ? `background:${s(x.pct)}` : ''));
     });
   };
-  block(0, 'Composite Records', p.comp); block(4, 'Real Records', p.real); block(8, 'Proj Records', p.proj);
-  const rankTable = (r0, c0, heads, list, extra) => {
-    heads.forEach((h, i) => put(r0, c0 + i, td(h, 'b clip hd')));
-    const s = scale3(list.map(x => x.pct));
-    for (let i = 0; i < n; i++) {
-      const x = list[i], style = i < (lg.league.settings.playoff_teams || 4) ? 'b' : i >= n - 4 ? 'i' : '';
-      put(r0 + 1 + i, c0, td(i + 1, `c ${style}`));
-      put(r0 + 1 + i, c0 + 1, x ? owner(x.name) : td());
-      put(r0 + 1 + i, c0 + 2, x ? (extra ? extra(x) : td(pct(x.pct), 'r', `background:${s(x.pct)}`)) : td());
-    }
-  };
-  // Composite ranking sits beside the records, header across the first two rows.
-  ['COMPOSITE RANK', 'COMPOSITE Ranking', 'Win Perc'].forEach((h, i) => { put(0, n + i, td(h, 'b clip hd m', '', ' rowspan="2"')); put(1, n + i, ''); });
-  { const s = scale3(p.compRank.map(x => x.pct));
-    for (let i = 0; i < n; i++) { const x = p.compRank[i]; put(2 + i, n, td(i + 1, 'c' + (i < 4 ? ' b' : i >= n - 4 ? ' i' : ''))); put(2 + i, n + 1, x ? owner(x.name) : td()); put(2 + i, n + 2, x ? td(pct(x.pct), 'r', `background:${s(x.pct)}`) : td()); } }
-  const FROZEN_ROWS = 12;
+  standing(0, 'Real', p.realRank); standing(4, 'Composite', p.compRank); standing(8, 'Proj', p.projRank);
+  const FROZEN_ROWS = n + 2;
 
   // Weeks down the left
   let r = FROZEN_ROWS;
@@ -229,16 +217,13 @@ export async function predictionsView(season) {
       r++;
     }
   }
-  // Rank tables to the right of the weeks
-  rankTable(top, 4, ['Proj RANK', 'Proj Final Ranking', 'Win Perc'], p.projRank);
-  rankTable(top, 7, ['REAL RANK', 'REAL Ranking', 'Win Perc'], p.realRank);
   const a = p.accuracy, ar = top + n + 2;
   put(ar, 5, td('<i><u>Predictions</u></i>', 'gold l', 'background:#ffff00'));
   put(ar, 6, td(`${a.right}-${a.wrong}`, 'b r gold', 'background:#ffff00'));
   put(ar, 7, td(pct(a.pct), 'b gold rr', isNum(a.pct) ? `background:${scale3([0, 1], 0.5)(a.pct)}` : ''));
 
   const rowsHtml = (from, to, cls) => { let out = ''; for (let i = from; i < to; i++) { let tr = ''; for (let c = 0; c < W; c++) { const cell = grid[i]?.[c]; tr += cell === undefined ? td() : cell; } out += `<tr${cls ? ` class="${cls}"` : ''}>${tr}</tr>`; } return out; };
-  return table(Array.from({ length: W }, (_, i) => (i === n + 2 ? 170 : i >= n ? 124 : 76)), rowsHtml(0, FROZEN_ROWS, 'frozen'), rowsHtml(FROZEN_ROWS, Math.max(r, ar + 1) + 1));
+  return table(Array.from({ length: W }, (_, i) => 84), rowsHtml(0, FROZEN_ROWS, 'frozen'), rowsHtml(FROZEN_ROWS, Math.max(r, ar + 1) + 1));
 }
 
 /* ================= Power Rankings ================= */

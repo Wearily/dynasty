@@ -82,10 +82,15 @@ export function classInfo(year) {
 
   const rows = [];
   for (const s of src.values()) {
-    const seed = s.seed || {}, ed = edits[s.key] || {}, nd = s.nfl;
+    const seed = s.seed || {}, nd = s.nfl;
+    // Once the NFL draft is in the feed, a player's pos / team / pick are the feed's and can't be hand-edited.
+    const locked = nd?.overall != null;
+    const ed = { ...(edits[s.key] || {}) };
+    if (locked) for (const k of ['pos', 'team', 'nflPick']) delete ed[k];
     const sp = (s.pick && byId.get(s.pick.player_id)) || sleeperClass.get(s.key);
     const pick = (k, ...rest) => { for (const v of [ed[k], ...rest]) if (v !== undefined && v !== null && v !== '') return v; return null; };
     const r = { key: s.key, id: sp?.id || s.pick?.player_id || null, name: seed.name || nd?.name || sp?.name || s.name, added: !!s.added && !s.seed && !s.nfl && !s.pick };
+    r.locked = locked;
     r.edited = new Set(Object.keys(ed).filter(k => ed[k] != null && ed[k] !== ''));
     r.espnId = nd?.espnId || sp?.espnId || null;
     r.pos = pick('pos', nd?.pos, seed.pos, sp?.pos, s.pick?.metadata?.position);
@@ -421,7 +426,7 @@ export function predictions(lg) {
     if (games.length) weeks.push({ week: w, title: `Week ${w}${w >= start ? ` - PLAYOFF ${w - start + 1}` : ''}`, games });
   }
   const table = rec => owners.map(o => ({ ...o, ...rec.get(o.rosterId), pct: pctOf(rec.get(o.rosterId)) }));
-  const ranked = rec => table(rec).filter(r => r.pct != null).sort((a, b) => b.pct - a.pct || pf.get(b.rosterId) - pf.get(a.rosterId));
+  const ranked = rec => table(rec).sort((a, b) => (b.pct ?? -1) - (a.pct ?? -1) || pf.get(b.rosterId) - pf.get(a.rosterId));
   const fin = finishOrder(lg);
   return {
     season, owners, names, weeks,

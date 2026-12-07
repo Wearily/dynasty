@@ -70,6 +70,8 @@ const TEAM_COLOR = {
   Steelers: ['#ffff00', '#000000'], Texans: ['#1c4587', '#ff0000'], Titans: ['#073763', '#a4c2f4'], Vikings: ['#674ea7', '#ffff00'],
 };
 export const teamStyle = name => {
+  // With logos on, the Rams' blue logo needs their gold cell (blue text) to read.
+  if (ui.faces && name === 'Rams') return 'background:#ffd100;color:#003594';
   const c = TEAM_COLOR[name];
   return c ? `background:${c[0]};color:${c[1]}` : '';
 };
@@ -98,7 +100,7 @@ export const setFaces = on => { ui.faces = on; try { localStorage.setItem('dynas
 const CDN = 'https://a.espncdn.com/i';
 const NICK_ABBR = Object.fromEntries(Object.entries(TEAM_NAME).map(([a, n]) => [n, a]));
 const LOGO_ABBR = { WAS: 'wsh' };
-const DARK_LOGO = new Set(['NYJ', 'LAR']); // the standard logo blends into the team's cell colour
+const DARK_LOGO = new Set(['NYJ']); // the standard logo blends into the team's cell colour
 
 // html: already-escaped cell text. Adds the image on the left inside the same cell.
 export function withFace(html, espnId, hasTeam = true) {
@@ -110,5 +112,7 @@ export function withFace(html, espnId, hasTeam = true) {
 export function withLogo(html, team) {
   const abbr = NICK_ABBR[team] || (TEAM_NAME[team] ? team : null);
   if (!ui.faces || !abbr) return html;
-  return `<span class="wi"><img class="logo" loading="lazy" alt="" src="${CDN}/teamlogos/nfl/${DARK_LOGO.has(abbr) ? '500-dark' : '500'}/${(LOGO_ABBR[abbr] || abbr).toLowerCase()}.png"><span class="wt">${html}</span></span>`;
+  const url = `${CDN}/teamlogos/nfl/${DARK_LOGO.has(abbr) ? '500-dark' : '500'}/${(LOGO_ABBR[abbr] || abbr).toLowerCase()}.png`;
+  const icon = `<img class="logo" loading="lazy" alt="" src="${url}">`;
+  return `<span class="wi">${icon}<span class="wt">${html}</span></span>`;
 }
