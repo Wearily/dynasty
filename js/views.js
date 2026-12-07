@@ -182,7 +182,7 @@ export function draftOrderView(year) {
 export async function predictionsView(season) {
   const lg = leagueFor(season);
   await loadMatchups(lg);
-  const p = model.predictions(lg), n = p.owners.length, W = Math.max(13, n + 3);
+  const p = model.predictions(lg), n = p.owners.length, W = Math.max(10, n + 3);
   const grid = [];
   const put = (r, c, html) => { (grid[r] = grid[r] || [])[c] = html; };
   const span = (r, c, k, html) => { put(r, c, html); for (let i = 1; i < k; i++) put(r, c + i, ''); };
@@ -232,12 +232,6 @@ export async function predictionsView(season) {
   // Rank tables to the right of the weeks
   rankTable(top, 4, ['Proj RANK', 'Proj Final Ranking', 'Win Perc'], p.projRank);
   rankTable(top, 7, ['REAL RANK', 'REAL Ranking', 'Win Perc'], p.realRank);
-  ['DRAFT RANK', `DRAFT Ranking${p.draftDecided ? '' : ' (proj)'}`, 'RULE'].forEach((h, i) => put(top, 10 + i, td(h, 'b clip hd')));
-  p.draft.forEach((d, i) => {
-    put(top + 1 + i, 10, td(d.pick, 'c' + (i < 4 ? '' : ' i')));
-    put(top + 1 + i, 11, owner(d.name));
-    put(top + 1 + i, 12, td(esc(d.rule), 'tiny clip', `background:${RULE_BG(d.rule)}`, ` title="${esc(d.rule)}"`));
-  });
   const a = p.accuracy, ar = top + n + 2;
   put(ar, 5, td('<i><u>Predictions</u></i>', 'gold l', 'background:#ffff00'));
   put(ar, 6, td(`${a.right}-${a.wrong}`, 'b r gold', 'background:#ffff00'));
