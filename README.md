@@ -15,7 +15,7 @@ Pick a season at the top; each season has:
 | Real Results | The league's rookie draft on Sleeper (updates live while drafting). |
 | Grade | One grade per pick, nudged by the drafter's positional need (relative to the rest of that roster, 5 = neutral; from the prior season's roster production in Sleeper stats, plus FantasyCalc dynasty value for the draft still to come). Before a draft: pick vs. board rank. After it: live hindsight — where the player would go in a re-draft today (60% FantasyCalc 1-QB dynasty value, 40% points per game played since) vs. where he went. |
 | Draft Order | Sleeper traded picks. Before the draft order is set on Sleeper it is worked out from the standings with the league rule (toilet-bowl loser first, champion last, lower max-PF earlier within each tier). |
-| Predictions | Matchups, winners and records from Sleeper; click a Predicted Winner cell to make a pick. |
+| Predictions | Real, Composite and Predicted standings on top; below, a team × week schedule grid (green/red = result, ✓/✗ = was your pick right, italic = pick still to play). Click a cell to predict that game. |
 
 ## Where the data lives
 

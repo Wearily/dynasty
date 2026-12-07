@@ -182,7 +182,7 @@ export function draftOrderView(year) {
 export async function predictionsView(season) {
   const lg = leagueFor(season);
   await loadMatchups(lg);
-  const p = model.predictions(lg), n = p.owners.length, W = 12;
+  const p = model.predictions(lg), n = p.owners.length, W = Math.max(12, p.weeks.length + 1);
   const grid = [];
   const put = (r, c, html) => { (grid[r] = grid[r] || [])[c] = html; };
   const span = (r, c, k, html) => { put(r, c, html); for (let i = 1; i < k; i++) put(r, c + i, ''); };
@@ -203,28 +203,35 @@ export async function predictionsView(season) {
   standing(0, 'Real', p.realRank); standing(4, 'Composite', p.compRank); standing(8, 'Predicted', p.projRank);
   const FROZEN_ROWS = n + 2;
 
-  // Weeks down the left
-  let r = FROZEN_ROWS;
-  const top = r;
-  for (const wk of p.weeks) {
-    span(r++, 0, 4, td(wk.title, 'b c hd', '', ' colspan="4"'));
-    ['Team 1', 'Team 2', 'Predicted Winner', 'Winner'].forEach((h, i) => put(r, i, td(h, 'b')));
-    r++;
-    for (const g of wk.games) {
-      const score = g.winner != null ? ` title="${esc(p.names.get(g.t1))} ${g.p1.toFixed(2)} – ${g.p2.toFixed(2)} ${esc(p.names.get(g.t2))}"` : '';
-      put(r, 0, g.t1 == null ? td() : owner(p.names.get(g.t1))); put(r, 1, g.t2 == null ? td() : owner(p.names.get(g.t2)));
-      put(r, 2, td(esc(g.pick != null ? p.names.get(g.pick) : ''), 'click pickc', g.pick != null ? ownerStyle(p.names.get(g.pick)) : '', g.t1 == null ? '' : on({ click: () => model.cyclePick(lg, wk.week, g) }) + ' title="Click to pick the winner"'));
-      put(r, 3, td(esc(g.winner != null ? p.names.get(g.winner) : ''), '', g.winner != null ? ownerStyle(p.names.get(g.winner)) : '', score));
-      r++;
-    }
-  }
-  const a = p.accuracy, ar = top + n + 2;
-  put(ar, 5, td('<i><u>Predictions</u></i>', 'gold l', 'background:#ffff00'));
-  put(ar, 6, td(`${a.right}-${a.wrong}`, 'b r gold', 'background:#ffff00'));
-  put(ar, 7, td(pct(a.pct), 'b gold rr', isNum(a.pct) ? `background:${scale3([0, 1], 0.5)(a.pct)}` : ''));
-
-  const rowsHtml = (from, to, cls) => { let out = ''; for (let i = from; i < to; i++) { let tr = ''; for (let c = 0; c < W; c++) { const cell = grid[i]?.[c]; tr += cell === undefined ? td() : cell; } out += `<tr${cls ? ` class="${cls}"` : ''}>${tr}</tr>`; } return out; };
-  return table(Array.from({ length: W }, () => 104), rowsHtml(0, FROZEN_ROWS, 'frozen'), rowsHtml(FROZEN_ROWS, Math.max(r, ar + 1) + 1));
+  // Schedule grid: one row per team, one column per week, showing the opponent.
+  // Green / red = real result; italic tint = your pick; ✓ / ✗ = whether the pick was right. Click a cell to pick.
+  const s0 = FROZEN_ROWS + 1;
+  const a = p.accuracy;
+  span(s0, 0, 1, td('<b>Schedule</b> <span class="note">click a cell to predict</span>', 'clip', '', ' colspan="3"')); put(s0, 1, ''); put(s0, 2, '');
+  put(s0, 4, td('<i><u>Predictions</u></i>', 'gold l', 'background:#ffff00'));
+  put(s0, 5, td(`${a.right}-${a.wrong}`, 'b r gold', 'background:#ffff00'));
+  put(s0, 6, td(pct(a.pct), 'b gold rr', isNum(a.pct) ? `background:${scale3([0, 1], 0.5)(a.pct)}` : ''));
+  put(s0 + 1, 0, td('Team', 'b hd'));
+  p.weeks.forEach((wk, i) => put(s0 + 1, i + 1, td(esc(wk.title.replace('Week ', '').replace(' - PLAYOFF ', ' · P')), 'b c hd', '', ` title="${esc(wk.title)}"`)));
+  p.owners.forEach((o, ri) => {
+    put(s0 + 2 + ri, 0, owner(o.name, 'b'));
+    p.weeks.forEach((wk, i) => {
+      const g = wk.games.find(x => x.t1 === o.rosterId || x.t2 === o.rosterId);
+      if (!g) return put(s0 + 2 + ri, i + 1, td());
+      const opp = g.t1 === o.rosterId ? g.t2 : g.t1, me = o.rosterId;
+      const played = g.winner != null;
+      let bg = '', mark = '', cls = 'c click';
+      if (played) {
+        bg = g.winner === me ? '#d9ead3' : '#f4cccc';
+        if (g.pick != null) mark = g.pick === g.winner ? ' <span class="up">✓</span>' : ' <span class="down">✗</span>';
+      } else if (g.pick != null) { bg = g.pick === me ? '#eaf5e6' : '#fbe6e4'; cls += ' i'; mark = g.pick === me ? ' <span class="note">W</span>' : ' <span class="note">L</span>'; }
+      const tip = played ? ` title="${esc(p.names.get(g.t1))} ${g.p1.toFixed(2)} – ${g.p2.toFixed(2)} ${esc(p.names.get(g.t2))}"` : ' title="Click to predict this game"';
+      put(s0 + 2 + ri, i + 1, td(esc(p.names.get(opp) || '') + mark, cls, bg ? `background:${bg}` : '', tip + on({ click: () => model.setPick(lg, wk.week, g.key, g.pick === me ? opp : g.pick === opp ? null : me) })));
+    });
+  });
+  const total = s0 + 2 + p.owners.length;
+  const rowsHtml = (from, to) => { let out = ''; for (let i = from; i < to; i++) { let tr = ''; for (let c = 0; c < W; c++) { const cell = grid[i]?.[c]; tr += cell === undefined ? td() : cell; } out += `<tr>${tr}</tr>`; } return out; };
+  return table(Array.from({ length: W }, () => 84), '', rowsHtml(0, total + 1));
 }
 
 /* ================= Power Rankings ================= */

@@ -436,6 +436,11 @@ export function predictions(lg) {
     draft: fin.order.map((o, i) => ({ pick: i + 1, name: names.get(o.rosterId), rule: o.rule })).reverse(), draftDecided: fin.decided,
   };
 }
+export function setPick(lg, week, key, team) {
+  store.set(['pred', lg.season, week, key], team ?? undefined);
+  // A cleared cell must stay cleared even where the seed has a pick.
+  if (team == null && state.seed.predictions[lg.season]) store.set(['pred', lg.season, week, key], null);
+}
 export function cyclePick(lg, week, game) {
   const next = game.pick == null ? game.t1 : game.pick === game.t1 ? game.t2 : null;
   store.set(['pred', lg.season, week, game.key], next ?? undefined);
