@@ -31,7 +31,7 @@ async function build(year) {
       if (!SKILL.has(pos)) continue;
       const team = teamById[p.teamId] || {};
       players.push({
-        espnId: p.athlete.id || null, name: p.athlete.displayName, pos, college: p.athlete.team?.shortDisplayName || p.athlete.team?.location || null,
+        espnId: p.athlete.alternativeId || p.athlete.link?.match(/\/id\/(\d+)/)?.[1] || null, name: p.athlete.displayName, pos, college: p.athlete.team?.shortDisplayName || p.athlete.team?.location || null,
         overall: p.overall, round: p.round, pick: p.pick, team: team.name || null, teamAbbr: team.abbreviation || null,
         espnRank: attr(p.athlete.attributes, 'overall'), espnPosRank: attr(p.athlete.attributes, 'rank'), espnGrade: attr(p.athlete.attributes, 'grade'),
       });
@@ -46,7 +46,7 @@ async function build(year) {
         let college = null;
         if (a.college?.$ref) college = await getJson(a.college.$ref).then(c => c.shortName || c.name).catch(() => null);
         players.push({
-          espnId: a.id || null, name: a.displayName, pos: a.position.abbreviation, college,
+          espnId: (a.links || []).map(l => l.href?.match(/\/id\/(\d+)/)?.[1]).find(Boolean) || null, name: a.displayName, pos: a.position.abbreviation, college,
           overall: null, round: null, pick: null, team: null, teamAbbr: null,
           espnRank: attr(a.attributes, 'overall'), espnPosRank: attr(a.attributes, 'rank'), espnGrade: attr(a.attributes, 'grade'),
         });
