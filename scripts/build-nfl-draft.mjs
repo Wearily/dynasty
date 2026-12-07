@@ -1,0 +1,66 @@
+// Builds data/nfl-draft-<year>.json from ESPN's public draft feeds.
+// After the NFL draft: every pick (team, round, overall). Before it: ESPN's prospect board (rank only, no team).
+// Usage: node scripts/build-nfl-draft.mjs 2027 [2026 ...]   (defaults to the upcoming class)
+import { writeFile, mkdir } from 'node:fs/promises';
+
+const SKILL = new Set(['QB', 'RB', 'WR', 'TE', 'FB']);
+const SITE = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/draft';
+const CORE = 'https://sports.core.api.espn.com/v2/sports/football/leagues/nfl/seasons';
+
+async function getJson(url) {
+  const res = await fetch(url.replace(/^http:/, 'https:'));
+  if (!res.ok) throw new Error(`${res.status} ${url}`);
+  return res.json();
+}
+const attr = (list, name) => {
+  const a = (list || []).find(x => x.name === name);
+  const n = a ? Number(a.displayValue ?? a.value) : NaN;
+  return Number.isFinite(n) && n > 0 ? n : null;
+};
+
+async function build(year) {
+  const site = await getJson(`${SITE}?season=${year}`);
+  const posById = Object.fromEntries((site.positions || []).map(p => [p.id, p.abbreviation]));
+  const teamById = Object.fromEntries((site.teams || []).map(t => [t.id, t]));
+  const players = [];
+  const made = (site.picks || []).filter(p => p.athlete);
+
+  if (made.length) {
+    for (const p of made) {
+      const pos = posById[p.athlete.position?.id];
+      if (!SKILL.has(pos)) continue;
+      const team = teamById[p.teamId] || {};
+      players.push({
+        name: p.athlete.displayName, pos, college: p.athlete.team?.shortDisplayName || p.athlete.team?.location || null,
+        overall: p.overall, round: p.round, pick: p.pick, team: team.name || null, teamAbbr: team.abbreviation || null,
+        espnRank: attr(p.athlete.attributes, 'overall'), espnPosRank: attr(p.athlete.attributes, 'rank'), espnGrade: attr(p.athlete.attributes, 'grade'),
+      });
+    }
+  } else {
+    const list = await getJson(`${CORE}/${year}/draft/athletes?limit=1000`);
+    const refs = list.items.map(i => i.$ref);
+    for (let i = 0; i < refs.length; i += 12) {
+      const batch = await Promise.all(refs.slice(i, i + 12).map(r => getJson(r).catch(() => null)));
+      for (const a of batch) {
+        if (!a || !SKILL.has(a.position?.abbreviation)) continue;
+        let college = null;
+        if (a.college?.$ref) college = await getJson(a.college.$ref).then(c => c.shortName || c.name).catch(() => null);
+        players.push({
+          name: a.displayName, pos: a.position.abbreviation, college,
+          overall: null, round: null, pick: null, team: null, teamAbbr: null,
+          espnRank: attr(a.attributes, 'overall'), espnPosRank: attr(a.attributes, 'rank'), espnGrade: attr(a.attributes, 'grade'),
+        });
+      }
+    }
+    players.sort((a, b) => (a.espnRank ?? 9999) - (b.espnRank ?? 9999));
+  }
+  const out = { year, state: made.length ? 'post' : 'pre', source: 'ESPN', updated: new Date().toISOString().slice(0, 10), players };
+  await mkdir('data', { recursive: true });
+  await writeFile(`data/nfl-draft-${year}.json`, JSON.stringify(out, null, 1) + '\n');
+  console.log(`${year}: ${out.state}, ${players.length} skill players`);
+}
+
+const now = new Date();
+const upcoming = now.getMonth() >= 4 ? now.getFullYear() + 1 : now.getFullYear();
+const years = process.argv.slice(2).map(Number).filter(Boolean);
+for (const y of years.length ? years : [upcoming]) await build(y);

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dynasty</title>
+<link rel="stylesheet" href="css/sheet.css">
+</head>
+<body>
+<header id="bar">
+  <h1 id="title">Dynasty</h1>
+  <label class="season"><select id="season" aria-label="Season" title="Season"></select> season</label>
+  <span id="status"></span>
+  <span class="grow"></span>
+  <button id="refresh" title="Reload from Sleeper">Refresh</button>
+  <details id="menu">
+    <summary>Edits</summary>
+    <div>
+      <p>Cells you type in are saved in this browser.</p>
+      <button id="export">Export to file</button>
+      <button id="import">Import from file</button>
+      <button id="reset">Discard my edits</button>
+      <input id="file" type="file" accept="application/json" hidden>
+    </div>
+  </details>
+</header>
+<main id="sheet" tabindex="-1"><p class="msg">Loading league…</p></main>
+<nav id="tabs" aria-label="Sheets"></nav>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

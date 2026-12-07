@@ -1,0 +1,211 @@
+import { state, loadAll, current, leagueFor, upcomingClass, loadMatchups } from './data.js';
+import * as model from './model.js';
+import * as store from './store.js';
+import * as views from './views.js';
+import { yy, esc } from './util.js';
+
+const $ = id => document.getElementById(id);
+const sheet = $('sheet'), tabsEl = $('tabs');
+let tabs = [], active = null, season = null, editor = null, rendering = 0;
+
+/* ---- seasons and tabs ---- */
+// A season (say 2026-27) owns the standings for that year and the rookie class drafted after it ('27).
+const seasons = () => state.leagues.map(l => l.season);
+const defaultSeason = () => { const up = upcomingClass() - 1; return seasons().includes(up) ? up : current().season; };
+const span = s => `${s}-${String(s + 1).slice(2)}`;
+
+function buildTabs() {
+  if (!seasons().includes(season)) season = defaultSeason();
+  const y = season + 1, list = [];
+  list.push({ id: 'data', label: `${yy(y)} Data Source`, render: () => views.dataSource(y) });
+  model.mockList(y).forEach((m, i) => list.push({ id: i ? `mock${i + 1}` : 'mock', label: `${yy(y)} ${m.name}`, render: () => views.board(y, 'mock', i) }));
+  if (leagueFor(y)?.draft && leagueFor(y).draft.status !== 'pre_draft') list.push({ id: 'results', label: `${yy(y)} Real Results`, render: () => views.board(y, 'results') });
+  list.push({ id: 'order', label: `${yy(y)} Draft Order`, render: () => views.draftOrderView(y) });
+  list.push({ id: 'pred', label: `${season}-${String(season + 1).slice(3)} Predictions`, render: () => views.predictionsView(season), tall: true });
+  list.push({ id: 'power', label: 'Dynasty Power Rankings', render: () => views.powerView() });
+  tabs = list;
+  tabsEl.innerHTML = tabs.map(t => `<a href="#${season}/${t.id}" data-tab="${t.id}">${esc(t.label)}</a>`).join('');
+  $('season').innerHTML = seasons().map(s => `<option value="${s}"${s === season ? ' selected' : ''}>${span(s)}</option>`).join('');
+}
+
+/* ---- rendering ---- */
+const letters = i => { let s = ''; for (i++; i > 0; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + ((i - 1) % 26)) + s; return s; };
+
+function decorate(table, tall) {
+  // Column letters and row numbers, as in the sheet.
+  const n = table.querySelectorAll('colgroup col').length;
+  table.querySelector('colgroup').insertAdjacentHTML('afterbegin', '<col class="rhc" style="width:46px">');
+  const rows = [...table.rows];
+  rows.forEach((tr, i) => tr.insertAdjacentHTML('afterbegin', `<th class="rh">${i + 1}</th>`));
+  table.tHead.insertAdjacentHTML('afterbegin', `<tr class="letters"><th class="rh"></th>${Array.from({ length: n }, (_, i) => `<th>${parseInt(table.querySelectorAll('colgroup col')[i + 1].style.width) < 20 ? '' : letters(i)}</th>`).join('')}</tr>`);
+  const frozen = table.querySelectorAll('tr.frozen');
+  if (frozen.length) frozen[frozen.length - 1].classList.add('lastfrozen');
+  table.classList.toggle('tallhead', !!tall);
+  for (const el of table.querySelectorAll('td.add')) el.dataset.ph = views.handlers.get(el.dataset.h)?.placeholder || '';
+  pin(table);
+}
+// Frozen rows/columns: sticky offsets measured from the laid-out table.
+function pin(table) {
+  for (const el of table.querySelectorAll('[style*="top"], td.fc')) { el.style.top = ''; el.style.left = ''; }
+  const narrow = matchMedia('(max-width: 1000px)').matches, rh = table.querySelector('th.rh')?.offsetWidth || 0;
+  const tops = [], lefts = [];
+  for (const tr of table.querySelectorAll('tr.frozen')) for (const cell of tr.cells) tops.push([cell, tr.offsetTop]);
+  for (const cell of table.querySelectorAll('td.fc')) if (!narrow || cell.classList.contains('fcm')) lefts.push([cell, narrow ? rh : cell.offsetLeft]);
+  for (const [cell, top] of tops) cell.style.top = `${top}px`;
+  for (const [cell, left] of lefts) cell.style.left = `${left}px`;
+}
+
+async function render({ keepScroll = false } = {}) {
+  const tab = tabs.find(t => t.id === active) || tabs[0];
+  if (!tab) return;
+  const token = ++rendering, pos = [sheet.scrollLeft, sheet.scrollTop];
+  for (const a of tabsEl.children) a.toggleAttribute('aria-current', a.dataset.tab === tab.id);
+  document.title = `${tab.label} – ${current().league.name}`;
+  if (location.hash !== `#${season}/${tab.id}`) history.replaceState(null, '', `#${season}/${tab.id}`);
+  try {
+    views.resetHandlers();
+    const html = await tab.render();
+    if (token !== rendering) return;
+    sheet.scrollTo(0, 0);
+    sheet.innerHTML = html;
+    decorate(sheet.querySelector('table'), tab.tall);
+    if (keepScroll) sheet.scrollTo(pos[0], pos[1]);
+  } catch (e) {
+    console.error(e);
+    sheet.innerHTML = `<p class="msg err">Couldn't build this sheet: ${esc(e.message)}</p>`;
+  }
+}
+
+function route() {
+  const [, yr, id] = /^#?(?:(\d{4})\/)?(.*)$/.exec(location.hash);
+  const wanted = seasons().includes(Number(yr)) ? Number(yr) : season ?? defaultSeason();
+  const changed = wanted !== season;
+  season = wanted;
+  if (changed || !tabs.length) buildTabs();
+  const next = tabs.some(t => t.id === id) ? id : tabs.some(t => t.id === active) ? active : tabs[0].id;
+  const same = next === active && !changed;
+  active = next;
+  closeEditor(false);
+  render({ keepScroll: same });
+  tabsEl.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+$('season').addEventListener('change', e => { location.hash = `${e.target.value}/${active}`; });
+
+/* ---- cell editing ---- */
+function closeEditor(commit, then) {
+  if (!editor) return;
+  const { el, handler, list } = editor;
+  editor = null;
+  const text = el.value;
+  el.remove(); list?.remove();
+  if (!commit || text === String(handler.value ?? '')) return;
+  const res = handler.commit(text);
+  if (res === false || res === null) return;
+  if (Array.isArray(res)) { store.set(res.slice(0, -1), res[res.length - 1]); model.invalidate(); }
+  render({ keepScroll: true }).then(then);
+}
+function openEditor(cell) {
+  const handler = views.handlers.get(cell.dataset.h);
+  if (!handler) return;
+  const rect = cell.getBoundingClientRect();
+  const el = document.createElement(handler.area ? 'textarea' : 'input');
+  el.id = 'editor';
+  el.value = handler.value ?? '';
+  if (handler.placeholder) el.placeholder = handler.placeholder;
+  const w = Math.max(rect.width + 1, handler.area ? 200 : 64), h = handler.area ? Math.min(Math.max(rect.height, 120), innerHeight - rect.top - 60) : rect.height + 1;
+  Object.assign(el.style, { left: `${Math.min(rect.left - 1, innerWidth - w - 4)}px`, top: `${rect.top - 1}px`, width: `${w}px`, height: `${h}px` });
+  let list = null;
+  if (handler.list) {
+    list = document.createElement('datalist');
+    list.id = 'editor-list';
+    list.innerHTML = handler.list.map(v => `<option value="${esc(v)}">`).join('');
+    document.body.append(list);
+    el.setAttribute('list', 'editor-list');
+  }
+  document.body.append(el);
+  editor = { el, handler, list };
+  el.focus(); el.select?.();
+  const index = [...sheet.querySelectorAll('td.edit')].indexOf(cell);
+  el.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeEditor(false);
+    else if (e.key === 'Enter' && (!handler.area || e.metaKey || e.ctrlKey)) { e.preventDefault(); closeEditor(true); }
+    else if (e.key === 'Tab') {
+      e.preventDefault();
+      const step = e.shiftKey ? -1 : 1;
+      const go = () => { const next = sheet.querySelectorAll('td.edit')[index + step]; if (next) openEditor(next); };
+      const unchanged = el.value === String(handler.value ?? '');
+      closeEditor(true, go);
+      if (unchanged) go();
+    }
+  });
+  el.addEventListener('blur', () => setTimeout(() => { if (editor?.el === el) closeEditor(true); }, 0));
+}
+sheet.addEventListener('click', e => {
+  const hit = e.target.closest('[data-h]');
+  if (!hit || !sheet.contains(hit)) return;
+  const handler = views.handlers.get(hit.dataset.h);
+  if (!handler) return;
+  if (handler.click) { handler.click(); model.invalidate(); render({ keepScroll: true }); }
+  else openEditor(hit);
+});
+sheet.addEventListener('scroll', () => closeEditor(true), { passive: true });
+
+/* ---- top bar ---- */
+function status(text) { $('status').textContent = text; }
+function describe() {
+  const lg = current(), n = state.nfl;
+  const when = state.loadedAt.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const phase = lg.league.status === 'in_season' ? `Week ${n.display_week || n.week}` : lg.league.status.replace(/_/g, ' ');
+  $('title').textContent = lg.league.name;
+  status(`${phase} · Sleeper data as of ${when}`);
+}
+async function refresh(force) {
+  $('refresh').disabled = true;
+  try {
+    await loadAll({ force });
+    model.invalidate();
+    const lg = active === 'pred' ? leagueFor(season) : null;
+    if (lg) await loadMatchups(lg, true);
+    buildTabs(); describe();
+    if (!editor) await render({ keepScroll: true });
+  } catch (e) {
+    console.error(e);
+    status(`Couldn't reach Sleeper (${e.message}). Showing the last data loaded.`);
+  } finally { $('refresh').disabled = false; }
+}
+$('refresh').addEventListener('click', () => refresh(true));
+$('export').addEventListener('click', () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([store.exportJson()], { type: 'application/json' }));
+  a.download = `dynasty-edits-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click(); URL.revokeObjectURL(a.href);
+});
+$('import').addEventListener('click', () => $('file').click());
+$('file').addEventListener('change', async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try { store.importJson(await file.text()); model.invalidate(); buildTabs(); render(); $('menu').open = false; }
+  catch (err) { alert(`That file couldn't be imported: ${err.message}`); }
+  e.target.value = '';
+});
+$('reset').addEventListener('click', () => {
+  if (!store.hasEdits() || !confirm('Discard every cell you have edited in this browser? This cannot be undone.')) return;
+  store.reset(); model.invalidate(); render({ keepScroll: true }); $('menu').open = false;
+});
+document.addEventListener('click', e => { if (!e.target.closest('#menu')) $('menu').open = false; });
+
+/* ---- boot ---- */
+addEventListener('hashchange', route);
+let resizeTimer;
+addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { const t = sheet.querySelector('table'); if (t) { const p = [sheet.scrollLeft, sheet.scrollTop]; sheet.scrollTo(0, 0); pin(t); sheet.scrollTo(p[0], p[1]); } }, 150); });
+
+try {
+  await loadAll();
+  describe(); route();
+  // Keep up with Sleeper: every 5 minutes, or every 30 seconds while a rookie draft is live.
+  const live = () => current().draft?.status === 'drafting';
+  (function tick() { setTimeout(async () => { if (!document.hidden && !editor) await refresh(false); tick(); }, live() ? 30e3 : 300e3); })();
+} catch (e) {
+  console.error(e);
+  sheet.innerHTML = `<p class="msg err">Couldn't load the league from Sleeper: ${esc(e.message)}. Check your connection and reload.</p>`;
+}

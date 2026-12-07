@@ -1,0 +1,29 @@
+name: Refresh NFL draft data
+# Rebuilds data/nfl-draft-<year>.json for the upcoming rookie class from ESPN
+# (prospect board before the NFL draft, real picks after it) and commits any change.
+on:
+  schedule:
+    - cron: '17 10 * * *'
+  workflow_dispatch:
+    inputs:
+      years:
+        description: Class years to rebuild (space separated). Blank = upcoming class.
+        required: false
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/build-nfl-draft.mjs ${{ inputs.years }}
+      - name: Commit if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          # The "updated" date alone is not worth a commit.
+          if git diff --cached -I'"updated"' --quiet; then echo "No change"; else git commit -m "Refresh NFL draft data" && git push; fi

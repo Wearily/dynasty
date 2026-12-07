@@ -1,0 +1,92 @@
+export const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// "KC Concepcion Jr." and "kc concepcion" are the same player.
+export const norm = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+  .replace(/[^a-z0-9 ]/g, '').replace(/\b(jr|sr|ii|iii|iv|v)\b/g, '').replace(/\s+/g, ' ').trim();
+
+export const isNum = v => typeof v === 'number' && Number.isFinite(v);
+export const num = v => (v === '' || v == null || Number.isNaN(Number(v)) ? null : Number(v));
+export const mean = a => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
+export const fixed = (v, d) => (isNum(v) ? v.toFixed(d) : '');
+// Sheets "0.0#": at least one decimal, at most two.
+export const loose = v => (isNum(v) ? (Math.round(v * 100) % 10 ? v.toFixed(2) : v.toFixed(1)) : '');
+export const pct = v => (isNum(v) ? (v * 100).toFixed(2) + '%' : '');
+export const pickLabel = (round, slot) => `${round}.${String(slot).padStart(2, '0')}`;
+export const yy = year => `'${String(year).slice(2)}`;
+export const usDate = iso => {
+  const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(iso || '');
+  return m ? `${+m[2]}/${+m[3]}/${m[1]}` : '';
+};
+export const isoDate = s => {
+  let m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(s).trim());
+  if (m) return `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`;
+  m = /^\d{4}-\d\d-\d\d$/.exec(String(s).trim());
+  return m ? m[0] : null;
+};
+
+/* ---- colour scales (the sheet's conditional-format gradients) ---- */
+const RED = [230, 124, 115], WHITE = [255, 255, 255], GREEN = [87, 187, 138];
+const mix = (a, b, t) => `rgb(${a.map((x, i) => Math.round(x + (b[i] - x) * t)).join(',')})`;
+const median = a => { const s = [...a].sort((x, y) => x - y), n = s.length; return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; };
+
+// red → white → green; mid is the median unless given.
+export function scale3(values, mid) {
+  const v = values.filter(isNum);
+  if (!v.length) return () => '';
+  const lo = Math.min(...v), hi = Math.max(...v), m = mid ?? median(v);
+  return x => {
+    if (!isNum(x)) return '';
+    if (x <= m) return mix(RED, WHITE, m === lo ? 1 : Math.max(0, (x - lo) / (m - lo)));
+    return mix(WHITE, GREEN, hi === m ? 0 : Math.min(1, (x - m) / (hi - m)));
+  };
+}
+// green at the low end fading to white (the Available list's value column), or reversed.
+export function scale2(values, lowIsGreen = true) {
+  const v = values.filter(isNum);
+  if (!v.length) return () => '';
+  const lo = Math.min(...v), hi = Math.max(...v);
+  return x => {
+    if (!isNum(x)) return '';
+    const t = hi === lo ? 0 : (x - lo) / (hi - lo);
+    return lowIsGreen ? mix(GREEN, WHITE, t) : mix(WHITE, GREEN, t);
+  };
+}
+
+/* ---- NFL teams: Sleeper abbreviation → nickname, and the sheet's cell colours ---- */
+export const TEAM_NAME = {
+  ARI: 'Cardinals', ATL: 'Falcons', BAL: 'Ravens', BUF: 'Bills', CAR: 'Panthers', CHI: 'Bears', CIN: 'Bengals', CLE: 'Browns',
+  DAL: 'Cowboys', DEN: 'Broncos', DET: 'Lions', GB: 'Packers', HOU: 'Texans', IND: 'Colts', JAX: 'Jaguars', KC: 'Chiefs',
+  LAC: 'Chargers', LAR: 'Rams', LV: 'Raiders', MIA: 'Dolphins', MIN: 'Vikings', NE: 'Patriots', NO: 'Saints', NYG: 'Giants',
+  NYJ: 'Jets', PHI: 'Eagles', PIT: 'Steelers', SEA: 'Seahawks', SF: '49ers', TB: 'Buccaneers', TEN: 'Titans', WAS: 'Commanders',
+};
+const TEAM_COLOR = {
+  '49ers': ['#ff0000', '#e69138'], Bears: ['#073763', '#ff9900'], Bengals: ['#ff9900', '#000000'], Bills: ['#1155cc', '#ff0000'],
+  Broncos: ['#ff9900', '#0000ff'], Browns: ['#b45f06', '#ffffff'], Buccaneers: ['#ff0000', '#000000'], Cardinals: ['#cc0000', '#ffffff'],
+  Chargers: ['#4a86e8', '#ffff00'], Chiefs: ['#ff0000', '#ffff00'], Colts: ['#1155cc', '#ffffff'], Commanders: ['#990000', '#ffff00'],
+  Cowboys: ['#0000ff', '#999999'], Dolphins: ['#46bdc6', '#ff9900'], Eagles: ['#38761d', '#ffffff'], Falcons: ['#000000', '#ff0000'],
+  Giants: ['#0000ff', '#ff0000'], Jaguars: ['#3d85c6', '#e69138'], Jets: ['#274e13', '#ffffff'], Lions: ['#4a86e8', '#ffffff'],
+  Packers: ['#38761d', '#ffff00'], Panthers: ['#6d9eeb', '#000000'], Patriots: ['#1c4587', '#ff0000'], Raiders: ['#000000', '#999999'],
+  Rams: ['#1155cc', '#ffff00'], Ravens: ['#351c75', '#ffff00'], Saints: ['#f1c232', '#000000'], Seahawks: ['#1c4587', '#00ff00'],
+  Steelers: ['#ffff00', '#000000'], Texans: ['#1c4587', '#ff0000'], Titans: ['#073763', '#a4c2f4'], Vikings: ['#674ea7', '#ffff00'],
+};
+export const teamStyle = name => {
+  const c = TEAM_COLOR[name];
+  return c ? `background:${c[0]};color:${c[1]}` : '';
+};
+
+/* ---- pick grade: how far past (or before) the board rank a player went ---- */
+export function grade(pickNo, rank) {
+  if (!isNum(pickNo) || !isNum(rank)) return '';
+  const d = pickNo - rank;
+  if (d <= -15) return 'F';
+  if (d <= -12) return 'D';
+  if (d <= -9) return 'C−';
+  if (d <= -6) return 'C';
+  if (d <= -3) return 'C+';
+  if (d <= -1) return 'B−';
+  if (d === 0) return 'B';
+  if (d <= 2) return 'B+';
+  if (d <= 3) return 'A−';
+  if (d <= 7) return 'A';
+  return 'A+';
+}
