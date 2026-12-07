@@ -19,7 +19,8 @@ const TEAM_LIST = Object.values(TEAM_NAME).sort();
 
 /* ================= Data Source ================= */
 
-const ROUND_BG = ['#cfe2f3', '#fff2cc', '#f4cccc', '#ead1dc', '#d9ead3', '#d9d2e9'];
+// Dynasty rookie-draft round colours, used wherever a pick appears.
+const roundBg = round => `background:${ROUND_FILL[(round - 1) % ROUND_FILL.length]}`;
 const DS = [
   // key, header, width, kind
   ['slot', '', 52], ['name', 'Name', 138], ['pos', 'Pos', 34], ['team', 'Team', 92], ['nflPick', 'NFL Draft Pick', 44],
@@ -62,7 +63,7 @@ export function dataSource(year) {
     const cells = DS.map(([k]) => {
       const v = r[k], fz = FROZEN[k] || '';
       switch (k) {
-        case 'slot': return td(r.slot, `c ${fz}${round < 0 ? ' udfa' : ''}`, round >= 0 ? `background:${ROUND_BG[round % ROUND_BG.length]}` : '');
+        case 'slot': return td(r.slot, `c ${fz}${round < 0 ? ' udfa' : ''}`, round >= 0 ? roundBg(round + 1) : '');
         case 'name': return td(withFace(esc(r.name), r.espnId, !!r.team) + (r.added ? `<span class="x"${on({ click: () => model.removePlayer(year, r.key) })} title="Remove row">×</span>` : ''), fz);
         case 'pos': return r.locked ? td(esc(v), fz) : td(esc(v), `${fz} edit${r.edited.has('pos') ? ' ovr' : ''}`, '', on({ value: v || '', commit: t => model.setCell(year, r.key, 'pos', t.trim().toUpperCase()) }));
         case 'team': return r.locked ? td(withLogo(esc(v), v), `b c ${fz}`, teamStyle(v)) : td(withLogo(esc(v), v), `b c ${fz} edit${r.edited.has('team') ? ' ovr' : ''}`, teamStyle(v), on({ value: v || '', list: TEAM_LIST, commit: set(r, 'team') }));
@@ -118,7 +119,7 @@ export async function board(year, kind, idx) {
       const proj = kind === 'mock'
         ? td(withFace(esc(p.player), p.espnId, !!p.team), 'bl edit', '', on({ value: p.player, list: names, commit: t => [...b.path, 'picks', p.label, t.trim() || null] }))
         : td(withFace(esc(p.player), p.espnId, !!p.team), 'bl');
-      left = td(p.label) + owner(p.owner) + (p.via === '-' ? td('-') : owner(p.via)) + proj + td(esc(p.pos)) + td(withLogo(esc(p.team), p.team), 'b c', teamStyle(p.team))
+      left = td(p.label, 'c', roundBg(p.round)) + owner(p.owner) + (p.via === '-' ? td('-') : owner(p.via)) + proj + td(esc(p.pos)) + td(withLogo(esc(p.team), p.team), 'b c', teamStyle(p.team))
         + td(isNum(p.need) ? p.need.toFixed(1) : '', 'r', isNum(p.need) ? `background:${needShade(p.need)}` : '', p.room ? ` title="${roomTip(p)}"` : '')
         + td(p.grade, 'b c', '', p.now ? ` title="${esc(nowTip(p))}"` : '')
         ;
@@ -160,7 +161,7 @@ export function draftOrderView(year) {
       if (!r) rule = gap + td().repeat(7);
       else {
         const off = !o.projected && o.picks[i].original !== r.name;
-        rule = gap + td(`1.${String(i + 1).padStart(2, '0')}`, 'c') + owner(r.name, off ? 'i' : '') + td(r.seed, 'c') + td(`${r.wins}-${r.losses}${r.ties ? `-${r.ties}` : ''}`, 'c')
+        rule = gap + td(`1.${String(i + 1).padStart(2, '0')}`, 'c', roundBg(1)) + owner(r.name, off ? 'i' : '') + td(r.seed, 'c') + td(`${r.wins}-${r.losses}${r.ties ? `-${r.ties}` : ''}`, 'c')
           + td(r.pf.toFixed(2), 'r') + td(r.mpf.toFixed(2), 'r b') + td(esc(r.rule) + (off ? ' — Sleeper order differs' : ''), 'clip', `background:${RULE_BG(r.rule)}`, ` title="${esc(r.rule)}"`);
       }
     }
@@ -170,7 +171,7 @@ export function draftOrderView(year) {
       const e = (i + 1) % o.teams === 0 && i + 1 < f.rows.length ? ' dbl' : '';
       return `${gap}${td(r.round, `c${e}`, `background:${ROUND_FILL[(r.round - 1) % ROUND_FILL.length]}`)}${owner(r.owner, `i${e}`)}${owner(r.original, e.trim())}`;
     }).join('');
-    return `<tr>${td(p.round, `c${end}`, `background:${fill}`)}${owner(p.owner, `i${end}`)}${owner(p.original, end.trim())}<td class="fz"></td>${td(p.slot === 1 ? `<u>${p.label}</u>` : p.label, `c${end}`, p.round % 2 ? '' : 'background:#efefef')}${owner(p.owner, end.trim())}${p.original === p.owner ? td('', end.trim()) : owner(p.original, end.trim())}${rule}${fut}</tr>`;
+    return `<tr>${td(p.round, `c${end}`, `background:${fill}`)}${owner(p.owner, `i${end}`)}${owner(p.original, end.trim())}<td class="fz"></td>${td(p.slot === 1 ? `<u>${p.label}</u>` : p.label, `c${end}`, roundBg(p.round))}${owner(p.owner, end.trim())}${p.original === p.owner ? td('', end.trim()) : owner(p.original, end.trim())}${rule}${fut}</tr>`;
   }).join('');
   return table(widths, head, body);
 }
