@@ -151,7 +151,7 @@ function openEditor(cell) {
       const o = e.target.closest('.opt');
       if (!o) return;
       e.preventDefault();
-      hi = Number(o.dataset.i); accept(); closeEditor(true);
+      hi = Number(o.dataset.i); accept(); editor?.down ? editor.down() : closeEditor(true);
     });
     list.style.display = 'none';
     el.addEventListener('keydown', e => {
@@ -166,9 +166,14 @@ function openEditor(cell) {
   editor = { el, handler, list };
   el.focus(); el.select?.();
   const index = [...sheet.querySelectorAll('td.edit')].indexOf(cell);
+  // After Enter or a picked suggestion, the editor moves to the cell below so entries can be typed straight down a column.
+  const { rowIndex, cellIndex } = { rowIndex: cell.parentElement.rowIndex, cellIndex: cell.cellIndex };
+  const goDown = () => { const next = sheet.querySelector('table')?.rows[rowIndex + 1]?.cells[cellIndex]; if (next?.classList.contains('edit')) openEditor(next); };
+  const finish = () => { const unchanged = el.value === String(handler.value ?? ''); closeEditor(true, goDown); if (unchanged) goDown(); };
+  editor.down = finish;
   el.addEventListener('keydown', e => {
     if (e.key === 'Escape') closeEditor(false);
-    else if (e.key === 'Enter' && (!handler.area || e.metaKey || e.ctrlKey)) { e.preventDefault(); closeEditor(true); }
+    else if (e.key === 'Enter' && (!handler.area || e.metaKey || e.ctrlKey)) { e.preventDefault(); finish(); }
     else if (e.key === 'Tab') {
       e.preventDefault();
       const step = e.shiftKey ? -1 : 1;
