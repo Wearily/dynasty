@@ -371,9 +371,9 @@ export function predictions(lg) {
   const bump = (rec, win, lose) => { rec.get(win).w++; rec.get(lose).l++; };
   let right = 0, called = 0;
   const weeks = [];
-  // Points scored so far (real weeks only): breaks ties between equal records.
+  // Regular-season points scored so far (playoff and consolation weeks excluded, like Sleeper's PF and Max PF): breaks ties between equal records.
   const pf = new Map(owners.map(o => [o.rosterId, 0]));
-  for (let w = 1; w <= Math.min(through, lastWeek(lg)); w++) for (const m of lg.matchups?.[w - 1] || []) if (pf.has(m.roster_id)) pf.set(m.roster_id, pf.get(m.roster_id) + (m.points || 0));
+  for (let w = 1; w <= Math.min(through, start - 1, lastWeek(lg)); w++) for (const m of lg.matchups?.[w - 1] || []) if (pf.has(m.roster_id)) pf.set(m.roster_id, pf.get(m.roster_id) + (m.points || 0));
   const pctOf = r => (r.w + r.l ? r.w / (r.w + r.l) : null);
   const byStanding = rec => (x, y) => (pctOf(rec.get(y.rosterId)) ?? -1) - (pctOf(rec.get(x.rosterId)) ?? -1) || pf.get(y.rosterId) - pf.get(x.rosterId);
   let seeds = null, prev = [];   // playoff seeds from the composite standings, and last round's games

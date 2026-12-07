@@ -147,7 +147,7 @@ export function draftOrderView(year) {
   const RW = [30, 44, 84, 44, 56, 70, 70, 290];
   const widths = [51, 84, 84, 4, 84, 84, 84, ...(basis ? RW : []), ...future.flatMap(() => [30, 51, 84, 84])];
   const gap = '<td class="gap"></td>';
-  const ruleHead = basis ? `${gap}<td class="b c" colspan="7">Draft Order Rule — ${basis.season} season${basis.decided ? '' : ' <span class="note">(standings so far; champion and toilet-bowl loser assumed from seeds)</span>'}</td>` : '';
+  const ruleHead = basis ? `${gap}<td class="b c" colspan="7">Draft Order Rule — ${basis.season} season <span class="note">(seed, record, PF and Max PF are regular season only)</span>${basis.decided ? '' : ' <span class="note">(standings so far; champion and toilet-bowl loser assumed from seeds)</span>'}</td>` : '';
   const ruleCols = basis ? gap + ['Pick', 'Team', 'Seed', 'Record', 'PF', 'Max PF', 'RULE'].map(h => td(h, 'b c')).join('') : '';
   const head = `<tr class="frozen"><td class="b c" colspan="3">Pick Ownership <span class="note">updated ${state.loadedAt ? state.loadedAt.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''}</span></td><td class="fz"></td><td class="b c" colspan="3">Current Pick Order${o.projected ? ' <span class="note">(projected)</span>' : ''}</td>${ruleHead}${future.map(f => `${gap}<td class="b c" colspan="3">${yy(f.season)} Pick Ownership</td>`).join('')}</tr>
     <tr class="frozen hdr">${td('Round', 'b c')}${td('Owner', 'b c')}${td('Original', 'b c')}<td class="fz"></td>${td('Pick', 'b c')}${td('Owner', 'b c')}${td('Original', 'b c')}${ruleCols}${future.map(() => `${gap}${td('Round', 'b c')}${td('Owner', 'b c')}${td('Original', 'b c')}`).join('')}</tr>`;
