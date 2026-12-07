@@ -95,8 +95,8 @@ export function dataSource(year) {
 export async function board(year, kind, idx) {
   await model.prepareGrades(year, kind);
   const b = model.board(year, kind, idx), { cls } = b;
-  const g = b.gradeColumns.length, live = b.asOf ? 1 : 0, hasDesc = kind === 'mock';
-  const widths = [58, 72, 62, 150, 44, 96, 46, g || live ? 84 : 58, ...b.gradeColumns.map(() => 84), ...(live ? [84] : []), 132, 56, 36, 96, ...(hasDesc ? [250] : [])];
+  const g = 0, live = 0, hasDesc = kind === 'mock';
+  const widths = [58, 72, 62, 150, 44, 96, 46, 58, 132, 56, 36, 96, ...(hasDesc ? [250] : [])];
   const sortKey = cls.sort.col, sortLabel = DS_LABEL[sortKey] || 'Value';
   const val = r => r[sortKey];
   const shade = scale2(b.available.map(val), cls.sort.dir === 'asc');
@@ -109,7 +109,7 @@ export async function board(year, kind, idx) {
   const nowTip = p => p.now ? `Re-draft rank today: ${p.now.rank} (went ${p.pickNo}). Dynasty value ${p.now.value || '—'} (${ordinal(p.now.valueRank)} in class), ${p.now.ppg.toFixed(1)} pts per team game since (${ordinal(p.now.ppgRank)})` : '';
 
   const head = `<tr class="frozen"><td class="b c" colspan="3">Pick Details${b.order.projected ? ' <span class="note">(projected order)</span>' : ''}</td><td class="b c bl" colspan="${5 + g + live}">Mock Draft</td><td class="b c bl${hasDesc ? '' : ' br2'}" colspan="4">Available</td>${hasDesc ? '<td class="b c m bl2" rowspan="2">Description</td>' : ''}</tr>
-    <tr class="frozen hdr">${['Pick', 'Drafter', 'Via'].map(h => td(h, 'b')).join('')}${td('Proj', 'b bl')}${td('Pos', 'b')}${td('Team', 'b')}${td('Need', 'b', '', ` title="${esc(needTip)}"`)}${td(g || live ? 'Auto Grade' : 'Grade', 'b', '', ' title="Pick vs. board rank, adjusted for positional need"')}${b.gradeColumns.map(c => td(esc(c), 'b')).join('')}${live ? td(esc(b.asOf), 'b', '', ' title="Live: where the player would go in a re-draft today (dynasty value + production since) vs. where he went"') : ''}${td('Player', 'b bl')}${td(esc(sortLabel), 'b clip', '', ` title="Sorted by ${esc(sortLabel)} — change it on the Data Source tab"`)}${td('Pos', 'b')}${td('Team', 'b')}</tr>`;
+    <tr class="frozen hdr">${['Pick', 'Drafter', 'Via'].map(h => td(h, 'b')).join('')}${td('Proj', 'b bl')}${td('Pos', 'b')}${td('Team', 'b')}${td('Need', 'b', '', ` title="${esc(needTip)}"`)}${td('Grade', 'b', '', ` title="${b.hindsight ? 'Live: where the player would go in a re-draft today (dynasty value + production since) vs. where he went, adjusted for the positional need at draft time' : 'Pick vs. board rank, adjusted for positional need'}"`)}${td('Player', 'b bl')}${td(esc(sortLabel), 'b clip', '', ` title="Sorted by ${esc(sortLabel)} — change it on the Data Source tab"`)}${td('Pos', 'b')}${td('Team', 'b')}</tr>`;
 
   const n = Math.max(b.rows.length + 6, b.available.length + 2);
   let body = '';
@@ -122,9 +122,8 @@ export async function board(year, kind, idx) {
         : td(esc(p.player), 'bl');
       left = td(p.label) + owner(p.owner) + (p.via === '-' ? td('-') : owner(p.via)) + proj + td(esc(p.pos)) + td(esc(p.team), 'b c', teamStyle(p.team))
         + td(isNum(p.need) ? p.need.toFixed(1) : '', 'r', isNum(p.need) ? `background:${needShade(p.need)}` : '', p.room ? ` title="${roomTip(p)}"` : '')
-        + td(p.grade, 'b c')
-        + b.gradeColumns.map(c => td(esc(p.grades[c]), 'b c edit', '', on({ value: p.grades[c], commit: t => [...b.path, 'grades', p.label, c, t.trim() || null] }))).join('')
-        + (live ? td(p.nowGrade, 'b c', '', p.now ? ` title="${esc(nowTip(p))}"` : '') : '');
+        + td(p.grade, 'b c', '', p.now ? ` title="${esc(nowTip(p))}"` : '')
+        ;
     } else {
       left = td('UDFA', 'udfa') + td() + td() + td('', 'bl') + td().repeat(4 + g + live);
     }

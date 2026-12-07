@@ -300,13 +300,12 @@ export async function prepareGrades(year, kind) {
   const nflSeason = Number(state.nfl.season), upcoming = year >= upcomingClass();
   const before = Math.min(year - 1, nflSeason);
   const [stats, values] = await Promise.all([loadStats(before), loadValues()]);
-  const ctx = { needs: computeNeeds(year, stats, upcoming && values.size ? values : null), redraft: null, asOf: null };
+  const ctx = { needs: computeNeeds(year, stats, upcoming && values.size ? values : null), redraft: null };
   const lg = leagueFor(year);
   if (kind === 'results' && lg?.draft?.status === 'complete' && year <= nflSeason) {
     const seasons = [];
     for (let s = year; s <= nflSeason; s++) seasons.push(s);
     ctx.redraft = computeRedraft(classInfo(year), await Promise.all(seasons.map(loadStats)), values);
-    ctx.asOf = `${new Date().getMonth() + 1}/${new Date().getDate()} Grade`;
   }
   gradeCtx.set(year, ctx);
   return ctx;
@@ -321,10 +320,9 @@ export function mockList(year) {
 
 export function board(year, kind, idx = 0) {
   const order = draftOrder(year), cls = classInfo(year), ctx = gradeCtx.get(Number(year)) || {};
-  const seedMock = kind === 'mock' ? mockList(year)[idx] : state.seed.results[year] || { picks: [], description: '', gradeColumns: [] };
+  const seedMock = kind === 'mock' ? mockList(year)[idx] : { picks: [], description: '' };
   const seedByPick = new Map((seedMock.picks || []).map(p => [p.pick, p]));
   const path = kind === 'mock' ? ['mock', year, idx] : ['results', year];
-  const gradeColumns = seedMock.gradeColumns || [];
   const taken = new Set();
   const rows = order.picks.map(p => {
     let name = '', meta = null;
@@ -332,8 +330,6 @@ export function board(year, kind, idx = 0) {
     else if (p.pick) { meta = p.pick.metadata || {}; name = `${meta.first_name || ''} ${meta.last_name || ''}`.trim(); }
     const row = name ? cls.byName.get(norm(name)) : null;
     if (name) taken.add(norm(name));
-    const grades = {};
-    for (const c of gradeColumns) grades[c] = store.get([...path, 'grades', p.label, c], seedByPick.get(p.label)?.grades?.[c]) || '';
     const pos = row?.pos || meta?.position || '';
     const room = name ? ctx.needs?.teams.get(p.ownerId)?.[pos] || null : null;
     const now = row && ctx.redraft ? ctx.redraft.get(row.key) : null;
@@ -341,12 +337,14 @@ export function board(year, kind, idx = 0) {
       ...p, via: p.owner === p.original ? '-' : p.original, player: row?.name || name,
       pos, team: row?.team || teamNick(meta?.team) || '',
       need: room ? room.need : null, room,
-      grade: name ? grade(p.pickNo, row?.rank ?? null, room ? (room.need - 5) * NEED_WEIGHT : 0) : '',
-      now, nowGrade: now ? grade(p.pickNo, now.rank) : '', grades,
+      // One grade. Once the draft has happened it is hindsight: where he'd go in a re-draft today vs. where he went.
+      // Before that it is the pick vs. the board rank. Either way, positional need at draft time nudges it.
+      grade: name ? grade(p.pickNo, now ? now.rank : row?.rank ?? null, room ? (room.need - 5) * NEED_WEIGHT : 0) : '',
+      now,
     };
   });
   const available = cls.rows.filter(r => !taken.has(r.key));
-  return { order, cls, rows, available, gradeColumns, path, needs: ctx.needs || null, asOf: ctx.asOf, description: store.get([...path, 'description'], seedMock.description || '') };
+  return { order, cls, rows, available, path, needs: ctx.needs || null, hindsight: !!ctx.redraft, description: store.get([...path, 'description'], seedMock.description || '') };
 }
 
 /* ================= Predictions ================= */
