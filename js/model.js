@@ -135,6 +135,7 @@ export function classInfo(year) {
   // Draft Details source: a projected draft (mock) fills team and pick for every player it covers; the real draft only what has happened.
   const dsrc = isModel ? draftSource(year) : null;
   const draftLive = nfl?.state === 'post';
+  const pffRank = new Map((state.mocks?.[year]?.sources?.find(x => x.id === 'pff-board')?.picks || []).map(p => [norm(p.name), p.overall]));   // a player a mock leaves out is no better than PFF's own rank
   const mockPicks = dsrc && dsrc.id !== 'real' && !draftLive ? new Map((dsrc.picks || []).map(p => [norm(p.name), p])) : null;
   const needCtx = isModel && myTeam() ? gradeCtx.get(year)?.needs?.teams.get(myTeam()) : null;
 
@@ -172,8 +173,8 @@ export function classInfo(year) {
       if (!r.college) r.college = pros?.college || (pros?.collegeTeam ? `#${pros.collegeTeam}` : null);
       const abbr = mp?.abbr || nd?.teamAbbr || abbrOf[r.team] || null;
       const assumed = mockPicks && !mp && num(r.nflPick) == null;   // not in the projected draft at all: assume a late pick instead of leaving capital blank
-      const sc = scoreProspect({ pros, pos: r.pos, pick: assumed ? UNRANKED_PICK : num(r.nflPick), abbr, draftYear: year, espnGrade: nd?.espnGrade, ref: state.reference, teams: state.nflTeams });
-      if (assumed) sc.why.capital = `Not in this projected draft: assumes a late pick (~${UNRANKED_PICK}).`;
+      const sc = scoreProspect({ pros, pos: r.pos, pick: assumed ? (pffRank.get(s.key) ?? UNRANKED_PICK) : num(r.nflPick), abbr, draftYear: year, espnGrade: nd?.espnGrade, ref: state.reference, teams: state.nflTeams });
+      if (assumed) sc.why.capital = pffRank.has(s.key) ? `Not in this projected draft: uses his PFF big-board rank (#${pffRank.get(s.key)}) as the pick.` : `Not in this projected draft: assumes a late pick (~${UNRANKED_PICK}).`;
       sc.myNeed = needCtx && needCtx[r.pos] ? needCtx[r.pos].need : null;
       if (sc.myNeed != null) sc.why.myNeed = `Your roster's ${r.pos} need: ${needCtx[r.pos].need.toFixed(1)} (5 = neutral; weaker than your other positions scores higher)`;
       for (const k of MODEL_KEYS) r[k] = num(pick(k, sc[k]));

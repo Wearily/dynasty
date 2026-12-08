@@ -199,7 +199,7 @@ export async function board(year, kind, idx) {
     let left;
     if (p) {
       const proj = kind === 'mock'
-        ? td(withFace(esc(p.player), p.espnId, !!p.team), 'bl edit', '', on({ value: p.player, list: names, commit: t => { const nm = t.trim(); if (nm && !cls.byName.has(norm(nm))) model.addPlayer(year, nm); return [...b.path, 'picks', p.label, nm || null]; } }))
+        ? td(withFace(esc(p.player), p.espnId, !!p.team), 'bl edit', '', on({ value: p.player, list: names, ordered: true, commit: t => { const nm = t.trim(); if (nm && !cls.byName.has(norm(nm))) model.addPlayer(year, nm); return [...b.path, 'picks', p.label, nm || null]; } }))
         : td(withFace(esc(p.player), p.espnId, !!p.team), 'bl');
       left = td(p.label, 'c', roundBg(p.round)) + owner(p.owner) + (p.via === '-' ? td('-') : owner(p.via)) + proj + (C ? (p.player ? collegeTd(p.college, '', true) : td()) : '') + td(esc(p.pos)) + td(withLogo(esc(p.team), p.team), 'b c', teamStyle(p.team))
         + td(isNum(p.need) ? p.need.toFixed(1) : '', 'r', isNum(p.need) ? `background:${needShade(p.need)}` : '', p.room ? ` title="${roomTip(p)}"` : '')

@@ -197,7 +197,7 @@ function openEditor(cell) {
       matches = !q ? [] : handler.list
         .map(v => (typeof v === 'string' ? { v, l: v.toLowerCase() } : { v: v.label, l: v.label.toLowerCase(), item: v }))
         .filter(x => x.l !== q && toks.every(t => x.l.split(/[\s.'-]+/).some(wd => wd.startsWith(t))))
-        .sort((x, y) => (y.l.startsWith(q) - x.l.startsWith(q)) || x.l.localeCompare(y.l))
+        .sort(handler.ordered ? () => 0 : (x, y) => (y.l.startsWith(q) - x.l.startsWith(q)) || x.l.localeCompare(y.l))   // ordered: keep the board's own sort order
         .slice(0, 8);
       hi = matches.length ? 0 : -1;
       paint();

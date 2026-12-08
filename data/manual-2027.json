@@ -246,6 +246,228 @@
       "pos": "RB",
       "college": "Missouri",
       "espnId": "5197065"
+    },
+    {
+      "name": "Isaac Brown",
+      "pos": "RB",
+      "college": "Louisville",
+      "espnId": "5079349"
+    },
+    {
+      "name": "Mike Matthews",
+      "pos": "WR",
+      "college": "Tennessee",
+      "espnId": "5079580"
+    },
+    {
+      "name": "Terrance Carter Jr.",
+      "pos": "TE",
+      "college": "Texas Tech",
+      "espnId": "4867887"
+    },
+    {
+      "name": "DeSean Bishop",
+      "pos": "RB",
+      "college": "Tennessee",
+      "espnId": "4921108"
+    },
+    {
+      "name": "LJ Martin",
+      "pos": "RB",
+      "college": "BYU",
+      "espnId": "4918126"
+    },
+    {
+      "name": "Fluff Bothwell",
+      "pos": "RB",
+      "college": "Mississippi State",
+      "espnId": "5220197"
+    },
+    {
+      "name": "Jelani Thurman",
+      "pos": "TE",
+      "college": "North Carolina",
+      "espnId": "4871039"
+    },
+    {
+      "name": "Chris Marshall",
+      "pos": "WR",
+      "college": "Arkansas",
+      "espnId": "4717430"
+    },
+    {
+      "name": "Mark Fletcher Jr.",
+      "pos": "RB",
+      "college": "Miami",
+      "espnId": "4870736"
+    },
+    {
+      "name": "Justice Haynes",
+      "pos": "RB",
+      "college": "Georgia Tech",
+      "espnId": "4870760"
+    },
+    {
+      "name": "Eli Finley",
+      "pos": "TE",
+      "college": "Louisiana Tech",
+      "espnId": "5121453"
+    },
+    {
+      "name": "Que'Sean Brown",
+      "pos": "WR",
+      "college": "Virginia Tech",
+      "espnId": "5218787"
+    },
+    {
+      "name": "Cam Cook",
+      "pos": "RB",
+      "college": "West Virginia",
+      "espnId": "4918103"
+    },
+    {
+      "name": "Charles Pierre Jr.",
+      "pos": "RB",
+      "college": "South Dakota",
+      "espnId": "5088421"
+    },
+    {
+      "name": "Jordan Dwyer",
+      "pos": "WR",
+      "college": "TCU",
+      "espnId": "4832804"
+    },
+    {
+      "name": "Isaiah Sategna III",
+      "pos": "WR",
+      "college": "Oklahoma",
+      "espnId": "5080703"
+    },
+    {
+      "name": "Cayden Lee",
+      "pos": "WR",
+      "college": "Missouri",
+      "espnId": "4870858"
+    },
+    {
+      "name": "Kenny Johnson",
+      "pos": "WR",
+      "college": "Texas Tech",
+      "espnId": "4923295"
+    },
+    {
+      "name": "Jeremiah Hasley",
+      "pos": "TE",
+      "college": "Duke",
+      "espnId": "4869728"
+    },
+    {
+      "name": "Darius Taylor",
+      "pos": "RB",
+      "college": "Minnesota",
+      "espnId": "4920901"
+    },
+    {
+      "name": "Jamal Roberts",
+      "pos": "RB",
+      "college": "Missouri",
+      "espnId": "4921116"
+    },
+    {
+      "name": "Anthony Evans III",
+      "pos": "WR",
+      "college": "Mississippi State",
+      "espnId": "4907671"
+    },
+    {
+      "name": "Patrick Overmyer",
+      "pos": "TE",
+      "college": "Houston",
+      "espnId": "5120299"
+    },
+    {
+      "name": "Beau Sparks",
+      "pos": "WR",
+      "college": "Texas State",
+      "espnId": "5152414"
+    },
+    {
+      "name": "Garrett Oakley",
+      "pos": "TE",
+      "college": "Kansas State",
+      "espnId": "4804882"
+    },
+    {
+      "name": "Peter Clarke",
+      "pos": "TE",
+      "college": "Temple",
+      "espnId": "5080547"
+    },
+    {
+      "name": "Lincoln Kienholz",
+      "pos": "QB",
+      "college": "Louisville",
+      "espnId": "5078278"
+    },
+    {
+      "name": "Devon Dampier",
+      "pos": "QB",
+      "college": "Utah",
+      "espnId": "5105849"
+    },
+    {
+      "name": "Carlos Hernandez",
+      "pos": "WR",
+      "college": "Wake Forest",
+      "espnId": "5153074"
+    },
+    {
+      "name": "Aidan Chiles",
+      "pos": "QB",
+      "college": "Northwestern",
+      "espnId": "5075805"
+    },
+    {
+      "name": "Benjamin Brahmer",
+      "pos": "TE",
+      "college": "Penn State",
+      "espnId": "4870608"
+    },
+    {
+      "name": "Jordan Cooke",
+      "pos": "QB",
+      "college": "Idaho State",
+      "espnId": "5158746"
+    },
+    {
+      "name": "Gio Lopez",
+      "pos": "QB",
+      "college": "Wake Forest",
+      "espnId": "4920227"
+    },
+    {
+      "name": "Andrew Rappleyea",
+      "pos": "TE",
+      "college": "Penn State",
+      "espnId": "4899484"
+    },
+    {
+      "name": "Beau Brungard",
+      "pos": "QB",
+      "college": "Youngstown State",
+      "espnId": "5109518"
+    },
+    {
+      "name": "Eli Gillman",
+      "pos": "RB",
+      "college": "Montana",
+      "espnId": "5087687"
+    },
+    {
+      "name": "Joshua Acord",
+      "pos": "TE",
+      "college": "Southern Utah",
+      "espnId": "5093733"
     }
   ]
 }

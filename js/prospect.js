@@ -4,6 +4,7 @@
 //
 // Every score is a percentile against real history or the real pool of prospects, so 5 is average and 10 is elite.
 
+export const LEVEL_FCS = 0.8;
 export const MODEL_KEYS = ['capital', 'prod', 'comp', 'avail', 'ras', 'agePts', 'ppr', 'grade', 'opp1', 'opp2', 'teamOff', 'posv', 'myNeed', 'bonus'];
 export const MODEL_LABELS = {
   capital: 'Draft Capital', prod: 'College Production', comp: 'vs Competition', avail: 'Availability', ras: 'Athleticism (RAS)', agePts: 'Age',
@@ -105,7 +106,7 @@ export function metrics(p) {
   m.availRate = aw ? as / aw : null;
   // Competition: every game weighted by the opponent's win %, and production against winning teams.
   const gl = (p.games || []).filter(x => x.gp > 0);
-  const ow = x => (x.oppPct ?? 0.2);
+  const ow = x => (x.fbs === false ? Math.min(x.oppPct ?? 0.2, 0.3) : (x.oppPct ?? 0.2));   // a non-FBS opponent counts as a weak one whatever its record
   const sw = gl.reduce((a, x) => a + 0.4 + ow(x), 0);
   m.adjPpg = sw ? gl.reduce((a, x) => a + x.pts * (0.4 + ow(x)), 0) / sw : null;
   const good = gl.filter(x => ow(x) >= 0.6);
@@ -218,17 +219,20 @@ export function scoreProspect({ pros, pos, pick, abbr, draftYear, espnGrade, ref
 
   out.capital = draftCapital(pos, pick, R);
   if (m) {
+    // Level of competition: FCS-and-below production is discounted, as the drafted-player data shows far fewer of them go early.
+    const lvl = pros.level === 'FCS' ? LEVEL_FCS : 1;
     const prod = mix([[0.5, pc('ppg', m.ppg)], [0.25, pc('share', m.share)], [0.2, pc('eff', m.eff)], [0.05, pc('tdPg', m.tdPg)]]);
-    out.prod = prod == null ? null : 10 * prod;
+    out.prod = prod == null ? null : 10 * prod * lvl;
     const S = pros.seasons[0];
     if (S) out.why.prod = `${S.season}: ${S.gp} GP, ${S.rec.n} rec / ${S.rec.yds} rec yds, ${S.rush.att} rush / ${S.rush.yds} rush yds, ${S.pass.att ? `${S.pass.yds} pass yds / ${S.pass.td} TD, ` : ''}${(S.ppr / (S.teamGp || S.gp)).toFixed(1)} PPR per team game`;
     const comp = mix([[0.55, pc('adjPpg', m.adjPpg)], [0.25, pc('vsGood', m.vsGood) ?? pc('adjPpg', m.adjPpg)], [0.2, pc('sos', m.sos)]]);
-    out.comp = comp == null ? null : 10 * comp;
+    out.comp = comp == null ? null : 10 * comp * lvl;
+    if (lvl < 1) out.why.comp = `Plays below FBS: production and competition are discounted ${Math.round((1 - lvl) * 100)}%. ` + (out.why.comp || '');
     if (m.games) out.why.comp = `${m.games} games logged: ${m.adjPpg?.toFixed(1)} opponent-adjusted PPR/game${m.vsGood != null ? `, ${m.vsGood.toFixed(1)} vs. winning teams` : ''}, schedule strength ${m.sos != null ? Math.round(m.sos * 100) + '% opp win' : 'n/a'}`;
     out.avail = m.availRate == null ? null : clamp(10 * (m.availRate - 0.55) / 0.45);
     if (m.availRate != null) out.why.avail = `${Math.round(m.availRate * 100)}% of team games played over the last ${Math.min(3, pros.seasons.length)} seasons`;
     const ppr = pos === 'QB' ? pc('rushPg', m.rushPg) : pc('recPg', m.recPg);
-    out.ppr = ppr == null ? null : 10 * ppr;
+    out.ppr = ppr == null ? null : 10 * ppr * lvl;
     const a = ageAtDraft(pros, draftYear);
     if (a) {
       const q = R.draftAge?.[pos];

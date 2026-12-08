@@ -27,6 +27,12 @@ const block = r => ({
   rec: { n: stat(r, 'receiving', 'receptions'), tgt: stat(r, 'receiving', 'receivingTargets'), yds: stat(r, 'receiving', 'receivingYards'), td: stat(r, 'receiving', 'receivingTouchdowns') },
 });
 
+// Level of competition: FBS vs everything else (FCS and below), from ESPN's FBS group. Opponents and the player's own school are tagged.
+let FBS = new Set();
+async function loadFbs(season) {
+  const g = await get(`${B}/seasons/${season}/types/2/groups/80/teams?limit=200`);
+  FBS = new Set((g?.items || []).map(i => /teams\/(\d+)/.exec(i.$ref)?.[1]).filter(Boolean));
+}
 const recordCache = new Map();
 function winPct(season, teamId) {
   const key = `${season}:${teamId}`;
@@ -54,7 +60,7 @@ async function games(season, id) {
     const mine = String(it.teamId), me = comp.competitors?.find(c => String(c.id) === mine), opp = comp.competitors?.find(c => String(c.id) !== mine);
     if (!opp || !me) return null;
     const rec = await winPct(season, opp.id);
-    return { date: (comp.date || '').slice(0, 10), opp: String(opp.id), oppPct: rec ? +rec.pct.toFixed(3) : null, fcs: !rec, home: me.homeAway === 'home', won: me.winner ?? null, pts: +pts(st).toFixed(2), ...block(st) };
+    return { date: (comp.date || '').slice(0, 10), opp: String(opp.id), fbs: FBS.has(String(opp.id)), oppPct: rec ? +rec.pct.toFixed(3) : null, fcs: !rec, home: me.homeAway === 'home', won: me.winner ?? null, pts: +pts(st).toFixed(2), ...block(st) };
   })).filter(Boolean).sort((a, b) => a.date.localeCompare(b.date));
 }
 
@@ -65,6 +71,7 @@ async function prospect(p, year) {
   const id = p.espnId;
   const a = await get(`${B}/athletes/${id}`);
   const out = { espnId: id, name: p.name, pos: p.pos, dob: a?.dateOfBirth?.slice(0, 10) || BIRTHDAYS[id]?.dob || null, exp: a?.experience?.years ?? null, height: a?.height || null, weight: a?.weight || null, college: p.college, collegeTeam: idOf(a?.team?.$ref), seasons: [], games: [] };
+  out.level = FBS.size && out.collegeTeam ? (FBS.has(String(out.collegeTeam)) ? 'FBS' : 'FCS') : null;
   for (const season of [year - 1, year - 2, year - 3]) {
     const res = await get(`${B}/seasons/${season}/types/2/athletes/${id}/statistics/0`);
     if (!res) continue;
@@ -87,6 +94,7 @@ async function combineFor(year) {
 }
 
 async function build(year) {
+  await loadFbs(year - 1);
   const combine = await combineFor(year);
   const file = JSON.parse(await readFile(`data/nfl-draft-${year}.json`, 'utf8'));
   let extra = [];
