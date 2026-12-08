@@ -139,6 +139,11 @@ export function classInfo(year) {
   const mockPicks = dsrc && dsrc.id !== 'real' && !draftLive ? new Map((dsrc.picks || []).map(p => [norm(p.name), p])) : null;
   const needCtx = isModel && myTeam() ? gradeCtx.get(year)?.needs?.teams.get(myTeam()) : null;
 
+  // KTC rank inside this class: KeepTradeCut's devy rankings for now (players below its top 200 stay empty). Once KTC moves
+  // these players into its rookie rankings this is the one place to read those from instead.
+  const ktcRank = new Map();
+  if (isModel) for (const d of state.values?.devy || []) { const k = norm(d.name); if (src.has(k) && !ktcRank.has(k)) ktcRank.set(k, ktcRank.size + 1); }
+
   const rows = [];
   for (const s of src.values()) {
     const seed = s.seed || {}, nd = s.nfl;
@@ -164,7 +169,7 @@ export function classInfo(year) {
     r.notes = pick('notes', seed.notes);
     r.adrian = num(pick('adrian', seed.adrian));
     r.sleeper = num(pick('sleeper', seed.sleeper, sp?.classRank));
-    r.ktc = num(pick('ktc', seed.ktc));
+    r.ktc = num(pick('ktc', seed.ktc, ktcRank.get(s.key)));
     r.diff = isNum(r.adrian) && isNum(r.sleeper) ? r.sleeper - r.adrian : null;
     r.avg = mean([r.adrian, r.sleeper, r.ktc].filter(isNum));
     if (isModel) {
