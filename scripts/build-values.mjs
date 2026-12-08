@@ -33,11 +33,18 @@ async function fantasyCalc() {
   }
   return { players, picks };
 }
-// KTC devy: the top of the public rankings page, as served (about 50 rows). Players below that are valued by our own model instead.
+// KTC devy: the top of the public rankings page, as served (all pages, ~200 players). Players below that are valued by our own model instead.
 async function ktcDevy() {
-  const html = await getText('https://keeptradecut.com/devy-rankings');
-  const text = h => h.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&#39;|&#x27;/g, "'").replace(/\s+/g, ' ').trim();
   const out = [];
+  for (let page = 0; page < 12; page++) {   // 50 players a page; stop at the first empty one
+    const before = out.length;
+    parseDevy(await getText(`https://keeptradecut.com/devy-rankings?page=${page}`), out);
+    if (out.length === before) break;
+  }
+  return out;
+}
+function parseDevy(html, out) {
+  const text = h => h.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&#39;|&#x27;/g, "'").replace(/\s+/g, ' ').trim();
   for (const blk of html.split('class="onePlayer"').slice(1)) {
     const g = re => { const m = re.exec(blk); return m ? text(m[1]) : null; };
     const name = g(/class="player-name">\s*<p>\s*<a[^>]*>(.*?)<\/a>/s), school = g(/class="player-team">(.*?)<\/span>/s);
@@ -46,7 +53,6 @@ async function ktcDevy() {
     const yr = /class="position-team">.*?(20\d\d)/s.exec(blk)?.[1];
     if (name && value) out.push({ name, pos, school, draftYear: yr ? Number(yr) : null, value, tier, trend: Number(g(/class="trend">\s*<p[^>]*>(.*?)<\/p>/s)) || 0 });
   }
-  return out;
 }
 
 const out = { updated: new Date().toISOString().slice(0, 10) };
