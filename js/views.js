@@ -39,7 +39,7 @@ const DS_MODEL = [
   ...MODEL_CATS.flatMap(c => [[`c_${c.key}`, 'Score', 62, c.key], ...c.keys.map(k => [k, MODEL_SHORT[k], 78, c.key])].slice(c.key === 'scout' ? 1 : 0)),
   ['weighted', 'Overall (weighted)', 76], ['avgAll', 'AVG (all)', 58], ['age', 'Age (Draft Day)', 56], ['birthday', 'Birthday', 74],
 ];
-const COLLEGE_COL = ['college', 'University', 118];
+const COLLEGE_COL = ['college', '', 30];
 // With the University checkbox on, a school column joins the frozen player block right after Team.
 const dsFor = year => {
   const base = model.isModelClass(year) ? DS_MODEL : DS_LEGACY;
@@ -127,7 +127,7 @@ export async function dataSource(year) {
   const nameRow = `<tr class="frozen hdr">${DS.slice(1).map(([k, h]) => {
     const on_ = sort.col === k, can = sortable.has(k);
     const label = esc(h) + (on_ ? `<span class="dir">${sort.dir === 'asc' ? '▲' : '▼'}</span>` : '');
-    return sep(k, td(label, `b ${FROZEN[k] || ''}${RANKING.has(k) ? ' rk' : ''}${can ? ' click' : ''}`, '', ` title="${esc((MODEL_HELP[k] || h) + (can ? ' — click to sort' : ''))}"` + (can ? on({ click: () => model.toggleSort(year, k) }) : '')));
+    return sep(k, td(label, `b ${FROZEN[k] || ''}${RANKING.has(k) ? ' rk' : ''}${can ? ' click' : ''}`, '', ` title="${esc((k === 'college' ? 'University' : MODEL_HELP[k] || h) + (can ? ' — click to sort' : ''))}"` + (can ? on({ click: () => model.toggleSort(year, k) }) : '')));
   }).join('')}</tr>`;
 
   const body = rows.map(r => {
@@ -139,7 +139,7 @@ export async function dataSource(year) {
         case 'name': return td(withFace(esc(r.name), r.espnId, !!r.team) + (r.added ? `<span class="x"${on({ click: () => model.removePlayer(year, r.key) })} title="Remove row">×</span>` : ''), fz);
         case 'pos': return r.locked ? td(esc(v), fz) : td(esc(v), `${fz} edit${r.edited.has('pos') ? ' ovr' : ''}`, '', on({ value: v || '', commit: t => model.setCell(year, r.key, 'pos', t.trim().toUpperCase()) }));
         case 'team': return r.locked ? td(withLogo(esc(v), v), `b c ${fz}`, teamStyle(v)) : td(withLogo(esc(v), v), `b c ${fz} edit${r.edited.has('team') ? ' ovr' : ''}`, teamStyle(v), on({ value: v || '', list: TEAM_LIST, commit: set(r, 'team') }));
-        case 'college': return collegeTd(r.college, fz);
+        case 'college': return collegeTd(r.college, fz, true);
         case 'nflPick': return r.locked ? td(esc(v ?? ''), fz) : td(v == null ? '' : (r.pickProjected ? '~' : '') + esc(v), `${fz} edit${r.pickProjected ? ' proj' : ''}${r.edited.has('nflPick') ? ' ovr' : ''}`, '', on({ value: r.pickProjected ? '' : v ?? '', commit: t => model.setCell(year, r.key, 'nflPick', num(t) ?? t.trim()) }) + (r.pickProjected ? ' title="Projected from ESPN prospect rank — the NFL draft has not happened yet"' : ''));
         case 'on': return td(check(r.on), 'c click', '', on({ click: () => model.setCell(year, r.key, 'on', !r.on) }));
         case 'drafted': return td(esc(v), 'c');
