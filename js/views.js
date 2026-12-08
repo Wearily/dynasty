@@ -36,8 +36,9 @@ const DS_LEGACY = [
 const catCols = Object.fromEntries(MODEL_CATS.map(c => [c.key, c.keys]));
 const DS_MODEL = [
   ...DS_LEGACY.slice(0, 13),
+  ['weighted', 'Overall (weighted)', 76], ['avgAll', 'AVG (all)', 58],
   ...MODEL_CATS.flatMap(c => [[`c_${c.key}`, 'Score', 62, c.key], ...c.keys.map(k => [k, MODEL_SHORT[k], 78, c.key])].slice(c.key === 'scout' ? 1 : 0)),
-  ['weighted', 'Overall (weighted)', 76], ['avgAll', 'AVG (all)', 58], ['age', 'Age (Draft Day)', 56], ['birthday', 'Birthday', 74],
+  ['age', 'Age (Draft Day)', 56], ['birthday', 'Birthday', 74],
 ];
 const COLLEGE_COL = ['college', '', 30];
 // With the University checkbox on, a school column joins the frozen player block right after Team.
@@ -95,7 +96,7 @@ export async function dataSource(year) {
 
   const ratingHead = isModel
     ? (() => { // one header cell per category, spanning its columns
-        let out = '', i = 13 + x;
+        let out = `<td class="b c bl" colspan="2">Overall</td>`, i = 15 + x;
         while (i < DS.length) {
           const cat = DS[i][3];
           if (!cat) break;
@@ -103,7 +104,7 @@ export async function dataSource(year) {
           out += `<td class="b c bl" colspan="${n}">${esc(MODEL_CATS.find(c => c.key === cat).label)}</td>`;
           i += n;
         }
-        return out + `<td class="b c bl" colspan="2">Overall</td><td class="b c bl" colspan="2">Info</td>`;
+        return out + `<td class="b c bl" colspan="2">Info</td>`;
       })()
     : '<td class="b c" colspan="20">Draft Rating System</td>';
   const groupRow = `<tr class="frozen">${td(year, 'b c fc', 'background:#d9ead3')}
