@@ -19,6 +19,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: node scripts/build-candidates.mjs ${{ inputs.years }}
       - run: node scripts/build-nfl-draft.mjs ${{ inputs.years }}
       # Prospect model inputs: college stats + game logs (ESPN), NFL rosters + contracts (Sleeper, ESPN), historical yardsticks (nflverse).
       - run: node scripts/build-prospects.mjs ${{ inputs.years }}

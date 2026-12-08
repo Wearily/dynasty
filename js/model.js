@@ -53,6 +53,7 @@ const ageRate = age => {
   return age >= 26 ? 1 : 10 - (age - 20) * 1.5;
 };
 
+const UNRANKED_PICK = 130;
 const cache = new Map();
 export const invalidate = () => cache.clear();
 
@@ -164,7 +165,9 @@ export function classInfo(year) {
       if (!r.espnId) r.espnId = pros?.espnId || null;
       if (!r.college) r.college = pros?.college || (pros?.collegeTeam ? `#${pros.collegeTeam}` : null);
       const abbr = mp?.abbr || nd?.teamAbbr || abbrOf[r.team] || null;
-      const sc = scoreProspect({ pros, pos: r.pos, pick: num(r.nflPick), abbr, draftYear: year, espnGrade: nd?.espnGrade, ref: state.reference, teams: state.nflTeams });
+      const assumed = mockPicks && !mp && num(r.nflPick) == null;   // not in the projected draft at all: assume a late pick instead of leaving capital blank
+      const sc = scoreProspect({ pros, pos: r.pos, pick: assumed ? UNRANKED_PICK : num(r.nflPick), abbr, draftYear: year, espnGrade: nd?.espnGrade, ref: state.reference, teams: state.nflTeams });
+      if (assumed) sc.why.capital = `Not in this projected draft: assumes a late pick (~${UNRANKED_PICK}).`;
       sc.myNeed = needCtx && needCtx[r.pos] ? needCtx[r.pos].need : null;
       if (sc.myNeed != null) sc.why.myNeed = `Your roster's ${r.pos} need: ${needCtx[r.pos].need.toFixed(1)} (5 = neutral; weaker than your other positions scores higher)`;
       for (const k of MODEL_KEYS) r[k] = num(pick(k, sc[k]));
