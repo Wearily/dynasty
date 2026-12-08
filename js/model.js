@@ -306,6 +306,10 @@ export function draftOrder(year) {
   return { year, lg, slots, picks, rounds, teams, projected, basis };
 }
 
+// Forfeited picks (rule 4: a punishment not carried out costs the loser picks). Keyed by the pick's label, e.g. "1.05".
+export const isForfeited = (year, label) => !!store.get(['forfeit', Number(year), label], false);
+export const toggleForfeit = (year, label) => store.set(['forfeit', Number(year), label], isForfeited(year, label) ? undefined : true);
+
 // Seasons after `year` that already have traded picks: ownership only, the order is not known yet.
 export function futureOwnership(year) {
   const lg = current();

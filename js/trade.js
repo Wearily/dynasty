@@ -88,6 +88,7 @@ async function buildContext() {
     for (let round = 1; round <= rounds; round++) for (const o of lg.rosters) {
       const owner = tr.get(`${round}:${o.roster_id}`) ?? o.roster_id;
       const slot = season === y0 ? order.slots.findIndex(s => s.rosterId === o.roster_id) + 1 : 0;
+      if (season === y0 && model.isForfeited(y0, `${round}.${String(slot).padStart(2, '0')}`)) continue;   // forfeited: no longer exists
       teams.get(owner)?.picks.push({ type: 'pick', id: `k:${season}:${round}:${o.roster_id}`, season, round, orig: o.roster_id, origName: ownerName(lg, o.roster_id), slot, owner,
         weakRank: weakest.findIndex(t => t.id === o.roster_id) + 1 });
     }
