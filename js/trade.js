@@ -234,13 +234,16 @@ export function evaluate(deal, S, ctx) {
   if (!A || !B) return null;
   const give = id => (id === deal.a ? deal.A : deal.B).map(x => lookup(x, ctx)).filter(Boolean);
   const gA = give(deal.a), gB = give(deal.b);
-  const recvIsB = deal.sender === 'A';
-  const sa = side(A, gB, gA, S, ctx, { receiver: !recvIsB }), sb = side(B, gA, gB, S, ctx, { receiver: recvIsB });
+  const mutual = deal.sender === 'M';
+  let recvIsB = deal.sender === 'A';
+  const sa = side(A, gB, gA, S, ctx, { receiver: mutual ? false : !recvIsB }), sb = side(B, gA, gB, S, ctx, { receiver: mutual ? false : recvIsB });
+  if (mutual) recvIsB = sb.gain < sa.gain;   // the side that needs more convincing plays the "receiver"
   const recv = recvIsB ? sb : sa, send = recvIsB ? sa : sb;
   const blockedFor = [sa, sb].find(x => x.extra >= S.maxGap);
-  const p = 1 / (1 + Math.exp(-(recv.gain - S.margin) / 0.12));
+  const lg = g => 1 / (1 + Math.exp(-(g - (mutual ? S.margin / 2 : S.margin)) / 0.12));
+  const p = mutual ? Math.min(lg(sa.gain), lg(sb.gain)) : lg(recv.gain);
   const accept = !(gA.length + gB.length) || !gA.length || !gB.length ? null : blockedFor ? Math.min(p, 0.04) : p;
-  return { A, B, gA, gB, sa, sb, recvTeam: recvIsB ? B : A, sendTeam: recvIsB ? A : B, recv, send, accept, blocked: !!blockedFor, blockedTeam: blockedFor === sa ? A : blockedFor === sb ? B : null,
+  return { mutual, A, B, gA, gB, sa, sb, recvTeam: recvIsB ? B : A, sendTeam: recvIsB ? A : B, recv, send, accept, blocked: !!blockedFor, blockedTeam: blockedFor === sa ? A : blockedFor === sb ? B : null,
     market: { a: gA.reduce((t, x) => t + baseValue(x, S, ctx), 0), b: gB.reduce((t, x) => t + baseValue(x, S, ctx), 0) } };
 }
 
@@ -274,7 +277,7 @@ export function suggestions(deal, S, ctx) {
 
 /* ================= panel ================= */
 
-const deal0 = () => ({ a: model.myTeam() || [...CTX.teams.keys()][0], b: null, sender: 'A', A: [], B: [] });
+const deal0 = () => ({ a: model.myTeam() || [...CTX.teams.keys()][0], b: null, sender: 'M', A: [], B: [] });
 const getDeal = () => {
   let d = store.get(['trade', 'deal']);
   if (!d || !CTX.teams.has(d.a) || (d.b != null && !CTX.teams.has(d.b))) d = deal0();
@@ -340,7 +343,7 @@ function dropHtml(items, hi) {
 }
 
 function sideHtml(key, deal, ev, S, ctx) {
-  const id = key === 'A' ? deal.a : deal.b, team = ctx.teams.get(id), ids = deal[key], role = (deal.sender === key) ? 'SENDER' : 'RECEIVER';
+  const id = key === 'A' ? deal.a : deal.b, team = ctx.teams.get(id), ids = deal[key], role = deal.sender === 'M' ? 'TEAM ' + (key === 'A' ? '1' : '2') : (deal.sender === key) ? 'SENDER' : 'RECEIVER';
   const mine = key === 'A' ? ev?.sa : ev?.sb;
   const list = ids.map(i => lookup(i, ctx)).filter(Boolean);
   const rows = list.map(a => {
@@ -367,16 +370,16 @@ function verdictHtml(deal, ev, S, ctx) {
   const word = ev.blocked ? 'Not a realistic offer' : pc >= 70 ? 'Likely accepted' : pc >= 40 ? 'Could go either way' : 'Likely declined';
   const mA = ev.market.a, mB = ev.market.b, tot = (mA + mB) || 1;
   const fair = Math.abs(mA - mB) / Math.max(mA, mB, 1);
-  const line = (who, s, isRecv) => `<li><b>${esc(who.name)}</b> ${isRecv ? '(receiving)' : '(sending)'}: values what it gets at ${fmt(s.recvTotal)}${s.dropCost ? `, minus ${fmt(s.dropCost)} to cut ${esc(s.dropped.map(p => p.name).join(', '))}` : ''}, and what it gives at ${fmt(s.sentTotal)} → <b class="${s.gain >= 0 ? 'up' : 'dn'}">${pctTxt(s.gain)}</b> by their own valuation</li>`;
+  const line = (who, s, isRecv) => `<li><b>${esc(who.name)}</b>${ev.mutual ? '' : isRecv ? ' (receiving)' : ' (sending)'}: values what it gets at ${fmt(s.recvTotal)}${s.dropCost ? `, minus ${fmt(s.dropCost)} to cut ${esc(s.dropped.map(p => p.name).join(', '))}` : ''}, and what it gives at ${fmt(s.sentTotal)} → <b class="${s.gain >= 0 ? 'up' : 'dn'}">${pctTxt(s.gain)}</b> by their own valuation</li>`;
   const warn = [];
   if (ev.blocked) warn.push(`${esc(ev.blockedTeam.name)} would take on ${ev.blockedTeam.id === deal.a ? ev.sa.extra : ev.sb.extra} more players than it sends. Nobody has roster room for that, so the values don't matter: consolidate into fewer, better pieces.`);
   for (const s of [ev.sa, ev.sb]) if (s.drops && !ev.blocked) warn.push(`${esc((s === ev.sa ? ev.A : ev.B).name)} would have to cut ${esc(s.dropped.map(p => p.name).join(', '))} to make room.`);
   for (const [who, ids] of [[ev.A, deal.A], [ev.B, deal.B]]) for (const i of ids) { const a = lookup(i, ctx); if (a?.type === 'pick' && a.round === 1 && a.season > ctx.y0 && a.orig === who.id) warn.push(`${esc(who.name)} is trading its own ${a.season} 1st: rule 10.e needs a deposit of ⅛ of that season's buy-in before approval (once buy-ins start).`); }
-  if (ev.send.gain < -0.12) warn.push(`${esc(ev.sendTeam.name)} gives up more than it gets by its own valuation (${pctTxt(ev.send.gain)}).`);
+  if (!ev.mutual && ev.send.gain < -0.12) warn.push(`${esc(ev.sendTeam.name)} gives up more than it gets by its own valuation (${pctTxt(ev.send.gain)}).`);
   return `<div class="tverd ${lvl}">
     <p class="tbig">${word}${S.context ? '' : ' <span class="tsub">(team context off)</span>'}</p>
     <div class="tmeter" title="Chance ${esc(ev.recvTeam.name)} says yes"><i style="width:${pc}%"></i></div>
-    <p class="tsub">${pc}% chance ${esc(ev.recvTeam.name)} accepts. They need to come out ${(S.margin * 100).toFixed(0)}% ahead.</p>
+    <p class="tsub">${ev.mutual ? `${pc}% chance both teams say yes. Each needs to come out ${(S.margin * 50).toFixed(1).replace('.0', '')}% ahead; ${esc(ev.recvTeam.name)} is the harder sell.` : `${pc}% chance ${esc(ev.recvTeam.name)} accepts. They need to come out ${(S.margin * 100).toFixed(0)}% ahead.`}</p>
     <div class="tfair"><span style="flex:${mA / tot}">${esc(ev.A.name)} ${fmt(mA)}</span><span class="r" style="flex:${mB / tot}">${esc(ev.B.name)} ${fmt(mB)}</span></div>
     <p class="tsub">Raw market: ${fair < 0.06 ? 'even' : `${esc(mA > mB ? ev.A.name : ev.B.name)} sends ${(fair * 100).toFixed(0)}% more`}</p>
     <ul class="tlines">${line(ev.sendTeam, ev.send, false)}${line(ev.recvTeam, ev.recv, true)}</ul>
@@ -419,9 +422,10 @@ export async function html() {
   const ev = evaluate(deal, S, ctx);
   return `<div class="trade">
     <div class="tmain">
-      <div class="tbar"><span>Offer sent by</span>
-        <label><input type="radio" name="snd" value="A"${deal.sender === 'A' ? ' checked' : ''}> ${esc(ctx.teams.get(deal.a).name)}</label>
-        <label><input type="radio" name="snd" value="B"${deal.sender === 'B' ? ' checked' : ''}> ${esc(ctx.teams.get(deal.b).name)}</label>
+      <div class="tbar"><span>Offer</span>
+        <label><input type="radio" name="snd" value="A"${deal.sender === 'A' ? ' checked' : ''}> ${esc(ctx.teams.get(deal.a).name)} sends</label>
+        <label><input type="radio" name="snd" value="M"${deal.sender === 'M' ? ' checked' : ''}> Mutual</label>
+        <label><input type="radio" name="snd" value="B"${deal.sender === 'B' ? ' checked' : ''}> ${esc(ctx.teams.get(deal.b).name)} sends</label>
         <span class="grow"></span><button data-swap>⇄ Swap teams</button><button data-share>Copy share link</button><button data-clear>Clear</button></div>
       ${marketNote}
       <div class="tsides">${sideHtml('A', deal, ev, S, ctx)}${sideHtml('B', deal, ev, S, ctx)}</div>
