@@ -18,6 +18,27 @@ const attr = (list, name) => {
   return Number.isFinite(n) && n > 0 ? n : null;
 };
 
+// ESPN's draft feed has no player link for some prospects (so no headshot id): find them on their college roster by name.
+const COLLEGE = 'https://sports.core.api.espn.com/v2/sports/football/leagues/college-football/seasons';
+const norm = s => (s || '').toLowerCase().replace(/[^a-z ]/g, '').replace(/\b(jr|sr|ii|iii|iv)\b/g, '').replace(/\s+/g, ' ').trim();
+const rosters = new Map();
+async function collegeRoster(collegeId, year) {
+  if (!rosters.has(collegeId)) {
+    const map = new Map();
+    for (const season of [year - 1, year - 2]) {
+      try {
+        const list = await getJson(`${COLLEGE}/${season}/teams/${collegeId}/athletes?limit=300`);
+        for (let i = 0; i < list.items.length; i += 15) {
+          const batch = await Promise.all(list.items.slice(i, i + 15).map(r => getJson(r.$ref).catch(() => null)));
+          for (const a of batch) if (a?.id && !map.has(norm(a.displayName))) map.set(norm(a.displayName), String(a.id));
+        }
+      } catch {}
+    }
+    rosters.set(collegeId, map);
+  }
+  return rosters.get(collegeId);
+}
+
 async function build(year) {
   const site = await getJson(`${SITE}?season=${year}`);
   const posById = Object.fromEntries((site.positions || []).map(p => [p.id, p.abbreviation]));
@@ -44,9 +65,12 @@ async function build(year) {
       for (const a of batch) {
         if (!a || !SKILL.has(a.position?.abbreviation)) continue;
         let college = null;
+        let espnId = (a.links || []).map(l => l.href?.match(/\/id\/(\d+)/)?.[1]).find(Boolean) || a.alternativeId || null;
+        const collegeId = a.college?.$ref?.match(/colleges\/(\d+)/)?.[1];
+        if (!espnId && collegeId) espnId = (await collegeRoster(collegeId, year)).get(norm(a.displayName)) || null;
         if (a.college?.$ref) college = await getJson(a.college.$ref).then(c => c.shortName || c.name).catch(() => null);
         players.push({
-          espnId: (a.links || []).map(l => l.href?.match(/\/id\/(\d+)/)?.[1]).find(Boolean) || null, name: a.displayName, pos: a.position.abbreviation, college,
+          espnId, name: a.displayName, pos: a.position.abbreviation, college,
           overall: null, round: null, pick: null, team: null, teamAbbr: null,
           espnRank: attr(a.attributes, 'overall'), espnPosRank: attr(a.attributes, 'rank'), espnGrade: attr(a.attributes, 'grade'),
         });
