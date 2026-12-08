@@ -96,7 +96,8 @@ function simulate(lg, data, dyn, N = 6000) {
     const sg = Math.sqrt((k * sd(t.pts) ** 2 + 4 * leagueSd ** 2) / (k + 4));
     return [id, { mu, sg, w: t.res.reduce((a, b) => a + b, 0), pf: t.pts.reduce((a, b) => a + b, 0) }];
   }));
-  const tally = new Map(ids.map(id => [id, { playoff: 0, bye: 0, first: 0, last: 0, mostPF: 0, wins: 0, dist: new Map() }]));
+  const consN = Math.min(4, n - spots);   // the consolation bracket is the bottom four finishers (draft slots 1.01-1.04); the two between it and the playoffs play in neither
+  const tally = new Map(ids.map(id => [id, { cons: 0, playoff: 0, bye: 0, first: 0, last: 0, mostPF: 0, wins: 0, dist: new Map() }]));
   const rand = rng(1000 + data.done * 7 + lg.season), gauss = () => Math.sqrt(-2 * Math.log(rand() || 1e-9)) * Math.cos(2 * Math.PI * rand());
   for (let i = 0; i < N; i++) {
     const w = new Map(ids.map(id => [id, model.get(id).w])), pf = new Map(ids.map(id => [id, model.get(id).pf]));
@@ -106,14 +107,14 @@ function simulate(lg, data, dyn, N = 6000) {
       if (ya > yb) w.set(a, w.get(a) + 1); else w.set(b, w.get(b) + 1);
     }
     const order = [...ids].sort((x, y) => w.get(y) - w.get(x) || pf.get(y) - pf.get(x));
-    order.forEach((id, pos) => { const t = tally.get(id); if (pos < spots) t.playoff++; if (pos < byes) t.bye++; if (pos === 0) t.first++; if (pos === n - 1) t.last++; });
+    order.forEach((id, pos) => { const t = tally.get(id); if (pos < spots) t.playoff++; if (pos < byes) t.bye++; if (pos >= n - consN) t.cons++; if (pos === 0) t.first++; if (pos === n - 1) t.last++; });
     tally.get([...ids].sort((x, y) => pf.get(y) - pf.get(x))[0]).mostPF++;
     for (const id of ids) { const t = tally.get(id); t.wins += w.get(id); }
   }
   // schedule strength: average scoring level of the teams still to be faced
   const sos = new Map(ids.map(id => [id, []]));
   for (const [a, b] of data.remaining) { sos.get(a).push(model.get(b).mu); sos.get(b).push(model.get(a).mu); }
-  return { spots, byes, N, rows: ids.map(id => ({ id, t: data.teams.get(id), m: model.get(id), p: tally.get(id), sos: mean(sos.get(id)), left: sos.get(id).length })) };
+  return { spots, byes, consN, N, rows: ids.map(id => ({ id, t: data.teams.get(id), m: model.get(id), p: tally.get(id), sos: mean(sos.get(id)), left: sos.get(id).length })) };
 }
 
 const pc = (v, N) => { const x = v / N * 100; return x >= 99.95 ? 100 : x <= 0.05 ? 0 : x; };
@@ -127,12 +128,12 @@ export async function oddsHtml(season) {
   const left = data.remaining.length ? Math.max(...sim.rows.map(r => r.left)) : 0;
   const rec = r => `${r.m.w % 1 ? r.m.w : Math.round(r.m.w)}-${r.t.res.length - r.m.w}`;
   const body = rows.map(r => `<tr><td class="rk">${place.get(r.id)}</td><td>${owner(r.t)}</td><td>${rec(r)}</td><td>${f1(r.m.pf)}</td><td>${f1(r.p.wins / N)}</td>
-    ${pcell(r.p.playoff, N)}${sim.byes ? pcell(r.p.bye, N) : ''}${pcell(r.p.first, N)}${pcell(r.p.mostPF, N)}${pcell(r.p.last, N)}<td>${r.left ? f1(r.sos) : '–'}</td></tr>`).join('');
+    ${pcell(r.p.playoff, N)}${sim.byes ? pcell(r.p.bye, N) : ''}${pcell(r.p.first, N)}${pcell(r.p.mostPF, N)}${pcell(r.p.cons, N)}${pcell(r.p.last, N)}<td>${r.left ? f1(r.sos) : '–'}</td></tr>`).join('');
   return `<div class="lgp"><h2>Standings and playoff odds</h2>
     <p class="tsub">${data.done >= data.reg ? 'The regular season is over: these are the final seeds.' : `${left} regular-season week${left === 1 ? '' : 's'} left.`} ${N.toLocaleString('en-US')} simulated finishes of the real remaining schedule.
       Each team scores around its form (60% season average, 40% last four weeks) with its own week-to-week swing. Playoff spots go by wins, then points for; ${sim.spots} of ${rows.length} teams qualify${sim.byes ? `, top ${sim.byes} get a bye` : ''}.</p>
-    <table class="lgt"><thead><tr><th>#</th><th>Team</th><th>Record</th><th>PF</th><th>Exp. wins</th><th>Playoffs</th>${sim.byes ? '<th>Bye</th>' : ''}<th>#1 seed</th><th>Most PF</th><th>Last (toilet bowl)</th><th>Rest-of-schedule opp. avg</th></tr></thead><tbody>${body}</tbody></table>
-    <p class="tsub">Most PF matters for the payout options that pay it. The bottom of the table is where the toilet bowl and its punishment live (rule 4).</p></div>`;
+    <table class="lgt"><thead><tr><th>#</th><th>Team</th><th>Record</th><th>PF</th><th>Exp. wins</th><th>Playoffs</th>${sim.byes ? '<th>Bye</th>' : ''}<th>#1 seed</th><th>Most PF</th><th>Consolation bracket</th><th>Last place</th><th>Rest-of-schedule opp. avg</th></tr></thead><tbody>${body}</tbody></table>
+    <p class="tsub">Most PF matters for the payout options that pay it. The consolation bracket is the bottom ${sim.consN} finishers (the 1.01-1.04 draft slots, rule II.A); the teams between it and the playoffs are in neither. The toilet bowl and its punishment come out of that bracket (rule IV).</p></div>`;
 }
 
 const MOUNTED = new WeakSet();
