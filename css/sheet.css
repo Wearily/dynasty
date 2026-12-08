@@ -144,3 +144,41 @@ body { margin: 0; display: flex; flex-direction: column; background: #fff; color
 #suggest .opt .sl { width: 18px; height: 18px; object-fit: contain; flex: none; }
 #suggest .opt .sn { flex: 1; }
 #suggest .opt .sp { color: #5f6368; font-size: 9pt; min-width: 22px; text-align: right; }
+
+/* Trade calculator */
+#sheet.panel { background: #fff; padding: 12px 16px; }
+.trade { display: flex; gap: 18px; align-items: flex-start; font: 14px Arial, sans-serif; color: #1f1f1f; }
+.trade .tmain { flex: 1; min-width: 0; max-width: 900px; }
+.tbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.tbar .grow { flex: 1; }
+.trade button { font: inherit; background: #fff; border: 1px solid #c4c7c5; border-radius: 4px; padding: 4px 10px; cursor: pointer; }
+.trade button:hover { background: #f1f3f4; }
+.tsides { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.tside { border: 1px solid #c4c7c5; border-radius: 6px; padding: 10px; background: #f9fbfd; }
+.tside header { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+.tside select { font: inherit; max-width: 100%; }
+.role { font: 700 11px Arial; padding: 2px 6px; border-radius: 3px; letter-spacing: .04em; }
+.role.snd { background: #e1e9f7; color: #0b57d0; } .role.rcv { background: #fce8b2; color: #7a4b00; }
+.tmeta, .tp, .tsub, .tfoot { color: #5f6368; font-size: 12px; }
+.tgive { margin: 8px 0 4px; font-weight: 700; }
+.tside ul { list-style: none; margin: 0 0 8px; padding: 0; min-height: 34px; }
+.tside li { display: flex; align-items: center; gap: 6px; padding: 4px 0; border-bottom: 1px solid #e1e3e1; }
+.tside li.empty { color: #9aa0a6; border: 0; }
+.tside .nm { flex: 1; } .tside .vv { font-variant-numeric: tabular-nums; text-align: right; } .tv { color: #5f6368; font-size: 12px; }
+.tside .rm { padding: 0 6px; line-height: 18px; border-radius: 50%; }
+.ttot { margin: 6px 0 0; text-align: right; font-weight: 700; }
+.tverd { margin-top: 12px; border: 2px solid #c4c7c5; border-radius: 6px; padding: 12px; }
+.tverd.yes { border-color: #1e8e3e; background: #f3faf5; } .tverd.maybe { border-color: #e37400; background: #fffaf2; } .tverd.no { border-color: #d93025; background: #fff6f5; }
+.tbig { font: 700 20px Arial; margin: 0 0 6px; }
+.tmeter { height: 10px; background: #e1e3e1; border-radius: 5px; overflow: hidden; margin-bottom: 4px; } .tmeter i { display: block; height: 100%; background: #1a73e8; }
+.tfair { display: flex; margin: 10px 0 2px; font-size: 12px; gap: 2px; } .tfair span { background: #d2e3fc; padding: 3px 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .tfair span.r { background: #fce8b2; text-align: right; }
+.tlines { margin: 8px 0 0; padding-left: 18px; } .up { color: #1e8e3e; } .dn { color: #d93025; }
+.twarn { margin: 8px 0 0; padding: 6px 8px; background: #fef7e0; border-left: 4px solid #e37400; font-size: 13px; }
+.twhy { margin-top: 10px; font-size: 13px; } .twhy ul { margin: 6px 0 0; padding-left: 18px; }
+.tsugs { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; margin-top: 6px; }
+.tset { width: 290px; flex: none; border: 1px solid #c4c7c5; border-radius: 6px; padding: 10px 12px; background: #f9fbfd; max-height: calc(100vh - 130px); overflow-y: auto; position: sticky; top: 0; }
+.tset h3 { margin: 0 0 6px; } .tset h4 { margin: 12px 0 4px; font-size: 12px; text-transform: uppercase; color: #5f6368; }
+.ttog { display: flex; gap: 6px; margin: 4px 0; cursor: pointer; }
+.tsl { display: grid; grid-template-columns: 1fr 46px; gap: 0 6px; margin: 6px 0; font-size: 13px; } .tsl input { grid-column: 1 / 2; width: 100%; } .tsl output { text-align: right; font-variant-numeric: tabular-nums; align-self: center; }
+.treset { margin-top: 12px; }
+@media (max-width: 1000px) { .trade { flex-direction: column; } .tset { width: auto; position: static; max-height: none; } .tsides { grid-template-columns: 1fr; } }

@@ -1,6 +1,7 @@
 import { state, loadAll, current, leagueFor, upcomingClass, loadMatchups, clearGradeCache, ownerOrder } from './data.js';
 import * as model from './model.js';
 import * as store from './store.js';
+import * as trade from './trade.js';
 import * as views from './views.js';
 import { yy, esc, ui, setFaces, setCollege, collegeLogo } from './util.js';
 
@@ -21,6 +22,7 @@ function buildTabs() {
   if (leagueFor(y)?.draft && leagueFor(y).draft.status !== 'pre_draft') list.push({ id: 'results', label: `${yy(y)} Real Results`, render: () => views.board(y, 'results') });
   list.push({ id: 'order', label: `${yy(y)} Draft Order`, render: () => views.draftOrderView(y) });
   list.push({ id: 'pred', label: `${season}-${String(season + 1).slice(3)} Predictions`, render: () => views.predictionsView(season), tall: true });
+  list.push({ id: 'trade', label: 'Trade Calculator', panel: true, render: () => trade.html() });
   // Mock drafts sit at the right end, followed by a + that starts a new one.
   model.mockList(y).forEach(m => list.push({ id: m.idx ? `mock${m.idx + 1}` : 'mock', mock: m.idx, name: m.name, label: `${yy(y)} ${m.name}`, render: () => views.board(y, 'mock', m.idx) }));
   tabs = list;
@@ -69,7 +71,9 @@ async function render({ keepScroll = false } = {}) {
     if (token !== rendering) return;
     sheet.scrollTo(0, 0);
     sheet.innerHTML = html;
-    decorate(sheet.querySelector('table'), tab.tall);
+    sheet.classList.toggle('panel', !!tab.panel);
+    if (tab.panel) trade.mount(sheet);
+    else decorate(sheet.querySelector('table'), tab.tall);
     if (keepScroll) sheet.scrollTo(pos[0], pos[1]);
   } catch (e) {
     console.error(e);
@@ -336,6 +340,7 @@ addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setT
 
 try {
   await loadAll();
+  trade.takeShared();
   fillTeams(); describe(); route();
   // Keep up with Sleeper: every 5 minutes, or every 30 seconds while a rookie draft is live.
   const live = () => current().draft?.status === 'drafting';

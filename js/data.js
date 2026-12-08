@@ -60,7 +60,7 @@ async function loadLeague(id) {
   return { id, season: Number(league.season), league, users: users || [], rosters: rosters || [], draft, picks, winners: winners || [], losers: losers || [], matchups: null };
 }
 
-export const state = { seed: null, nfl: null, leagues: [], traded: [], players: [], classPlayers: new Map(), nflDraft: {}, prospects: {}, reference: null, nflTeams: null, colleges: null, mocks: {}, candidates: {}, manual: {}, loadedAt: null };
+export const state = { seed: null, nfl: null, leagues: [], traded: [], players: [], classPlayers: new Map(), nflDraft: {}, prospects: {}, reference: null, nflTeams: null, colleges: null, values: null, mocks: {}, candidates: {}, manual: {}, loadedAt: null };
 
 export async function loadAll({ force = false } = {}) {
   const [seed, nfl] = await Promise.all([state.seed || getJson('data/seed.json'), sleeper('/state/nfl')]);
@@ -88,8 +88,8 @@ export async function loadAll({ force = false } = {}) {
   const years = classYears();
   const files = await Promise.all(years.map(y => local(`data/nfl-draft-${y}.json`)));
   years.forEach((y, i) => { state.nflDraft[y] = files[i]; });
-  const [manualFiles, candFiles, mockFiles, reference, nflTeams, colleges, pros] = await Promise.all([Promise.all(years.map(y => local(`data/manual-${y}.json`))), Promise.all(years.map(y => local(`data/candidates-${y}.json`))), Promise.all(years.map(y => local(`data/mocks-${y}.json`))), local('data/reference.json'), local('data/nfl-teams.json'), local('data/colleges.json'), Promise.all(years.map(y => local(`data/prospects-${y}.json`)))]);
-  Object.assign(state, { reference, nflTeams, colleges });
+  const [manualFiles, candFiles, mockFiles, reference, nflTeams, colleges, pros, values] = await Promise.all([Promise.all(years.map(y => local(`data/manual-${y}.json`))), Promise.all(years.map(y => local(`data/candidates-${y}.json`))), Promise.all(years.map(y => local(`data/mocks-${y}.json`))), local('data/reference.json'), local('data/nfl-teams.json'), local('data/colleges.json'), Promise.all(years.map(y => local(`data/prospects-${y}.json`))), local('data/values.json')]);
+  Object.assign(state, { reference, nflTeams, colleges, values });
   years.forEach((y, i) => { state.prospects[y] = pros[i]; state.mocks[y] = mockFiles[i]; state.candidates[y] = candFiles[i]; state.manual[y] = manualFiles[i]; });
   return state;
 }
@@ -190,6 +190,53 @@ export async function loadValues() {
     } catch { c = c || { rows: [] }; }
   }
   return (valuesMem = new Map(c.rows));
+}
+let marketMem = null;
+// Trade values for the calculator: FantasyCalc dynasty values for players AND picks (1QB, PPR, this league's size), live with the
+// daily data/values.json build as the fallback. players: sleeper id → {value, trend, age}; picks: "season:round:E|M|L|G" → value.
+export async function loadMarket() {
+  if (marketMem) return marketMem;
+  let c = await idbGet('market1'), rows = null;
+  if (fresh(c, 6)) rows = c.rows;
+  else {
+    try {
+      const n = current().league.total_rosters || 10;
+      const raw = await getJson(`https://api.fantasycalc.com/values/current?isDynasty=true&numQbs=1&numTeams=${n}&ppr=1`);
+      rows = raw.map(x => ({ id: x.player?.sleeperId ? String(x.player.sleeperId) : null, name: x.player?.name, pos: x.player?.position, age: x.player?.maybeAge ?? null, value: x.value, trend: x.trend30Day ?? 0 }));
+      idbSet('market1', { at: Date.now(), rows });
+    } catch { rows = c?.rows || null; }
+  }
+  if (!rows && state.values?.fc) rows = [...state.values.fc.players.map(p => ({ id: p.sleeperId, name: p.name, pos: p.pos, age: p.age, value: p.value, trend: p.trend ?? 0 })), ...state.values.fc.picks.map(p => ({ name: p.name, pos: 'PICK', value: p.value }))];
+  const players = new Map(), picks = new Map();
+  for (const r of rows || []) {
+    if (r.pos === 'PICK') {
+      const m = /^(\d{4}) (\d)\w\w(?: \((Early|Mid|Late)\))?$/.exec(r.name || '');
+      if (m) picks.set(`${m[1]}:${m[2]}:${m[3] ? m[3][0] : 'G'}`, r.value);
+    } else if (r.id) players.set(r.id, r);
+  }
+  return (marketMem = { players, picks, live: !!rows, devy: state.values?.devy || [] });
+}
+// Games started per player for a league's season so far: rosterId → Map(playerId → {started, healthy}).
+// "Healthy" weeks are the ones he scored or started, so injury weeks don't count against him.
+const startsMem = new Map();
+export async function loadStarts(lg) {
+  if (startsMem.has(lg.id)) return startsMem.get(lg.id);
+  const n = Math.min(lastWeek(lg), scoredThrough(lg) || 0, (lg.league.settings.playoff_week_start || 15) - 1);
+  const weeks = await Promise.all(Array.from({ length: n }, (_, i) => sleeper(`/league/${lg.id}/matchups/${i + 1}`).catch(() => [])));
+  const out = new Map();
+  for (const wk of weeks) for (const m of wk || []) {
+    if (!m.points) continue;
+    const t = out.get(m.roster_id) || out.set(m.roster_id, new Map()).get(m.roster_id);
+    const st = new Set(m.starters || []);
+    for (const id of m.players || []) {
+      const pts = m.players_points?.[id] ?? 0;
+      if (!st.has(id) && !pts) continue;
+      const r = t.get(id) || t.set(id, { started: 0, healthy: 0 }).get(id);
+      r.healthy++; if (st.has(id)) r.started++;
+    }
+  }
+  if (lg.league.status === 'complete' || n) startsMem.set(lg.id, out);
+  return out;
 }
 export const clearGradeCache = () => { statsMem.clear(); valuesMem = null; };
 
