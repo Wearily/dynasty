@@ -18,12 +18,14 @@ function buildTabs() {
   if (!seasons().includes(season)) season = defaultSeason();
   const y = season + 1, list = [];
   list.push({ id: 'data', label: `${yy(y)} Data Source`, render: () => views.dataSource(y) });
-  model.mockList(y).forEach((m, i) => list.push({ id: i ? `mock${i + 1}` : 'mock', label: `${yy(y)} ${m.name}`, render: () => views.board(y, 'mock', i) }));
   if (leagueFor(y)?.draft && leagueFor(y).draft.status !== 'pre_draft') list.push({ id: 'results', label: `${yy(y)} Real Results`, render: () => views.board(y, 'results') });
   list.push({ id: 'order', label: `${yy(y)} Draft Order`, render: () => views.draftOrderView(y) });
   list.push({ id: 'pred', label: `${season}-${String(season + 1).slice(3)} Predictions`, render: () => views.predictionsView(season), tall: true });
+  // Mock drafts sit at the right end, followed by a + that starts a new one.
+  model.mockList(y).forEach((m, i) => list.push({ id: i ? `mock${i + 1}` : 'mock', label: `${yy(y)} ${m.name}`, render: () => views.board(y, 'mock', i) }));
   tabs = list;
-  tabsEl.innerHTML = tabs.map(t => `<a href="#${season}/${t.id}" data-tab="${t.id}">${esc(t.label)}</a>`).join('');
+  tabsEl.innerHTML = tabs.map(t => `<a href="#${season}/${t.id}" data-tab="${t.id}">${esc(t.label)}</a>`).join('')
+    + '<button type="button" class="plus" title="New mock draft" aria-label="New mock draft">+</button>';
   $('season').innerHTML = seasons().map(s => `<option value="${s}"${s === season ? ' selected' : ''}>${span(s)}</option>`).join('');
 }
 
@@ -88,6 +90,12 @@ function route() {
   render({ keepScroll: same });
   tabsEl.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
+tabsEl.addEventListener('click', e => {
+  if (!e.target.closest('.plus')) return;
+  const i = model.addMock(season + 1);
+  buildTabs();
+  location.hash = `${season}/${i ? `mock${i + 1}` : 'mock'}`;
+});
 $('faces').checked = ui.faces;
 $('faces').addEventListener('change', e => { setFaces(e.target.checked); render({ keepScroll: true }); });
 // "My team": picks the fantasy team whose roster drives the optional positional-need score.

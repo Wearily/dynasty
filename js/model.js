@@ -410,7 +410,14 @@ export async function prepareGrades(year, kind) {
 
 export function mockList(year) {
   const seeded = state.seed.mocks[year] || [];
-  return seeded.length ? seeded : [{ name: 'Mock 1', picks: [], description: '' }];
+  const base = seeded.length ? seeded : [{ name: 'Mock 1', picks: [], description: '' }];
+  const extra = Number(store.get(['mockExtra', year], 0)) || 0;
+  return [...base, ...Array.from({ length: extra }, (_, i) => ({ name: `Mock ${base.length + i + 1}`, picks: [], description: '' }))];
+}
+// The + button: another empty mock draft (Mock 2, 3, 4...). Returns its index.
+export function addMock(year) {
+  store.set(['mockExtra', year], (Number(store.get(['mockExtra', year], 0)) || 0) + 1);
+  return mockList(year).length - 1;
 }
 
 export function board(year, kind, idx = 0) {

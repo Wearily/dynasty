@@ -79,6 +79,8 @@ body { margin: 0; display: flex; flex-direction: column; background: #fff; color
 
 #tabs { display: flex; align-items: stretch; flex: none; height: 38px; padding-left: 46px; background: #f9fbfd; border-top: 1px solid #c4c7c5; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
 #tabs a { display: flex; align-items: center; padding: 0 14px; color: #444746; text-decoration: none; white-space: nowrap; font: 500 14px Arial, sans-serif; border-right: 1px solid #e1e3e1; }
+#tabs .plus { flex: none; width: 38px; border: 0; border-right: 1px solid #e1e3e1; background: none; color: #444746; font: 400 22px Arial, sans-serif; cursor: pointer; }
+#tabs .plus:hover { background: #eef1f5; color: #0b57d0; }
 #tabs a:hover { background: #eef1f5; }
 #tabs a[aria-current] { background: #e1e9f7; color: #0b57d0; font-weight: 700; box-shadow: inset 0 -3px 0 #0b57d0; }
 
