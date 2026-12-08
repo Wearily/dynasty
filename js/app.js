@@ -119,6 +119,8 @@ function openEditor(cell) {
   const rect = cell.getBoundingClientRect();
   const el = document.createElement(handler.area ? 'textarea' : 'input');
   el.id = 'editor';
+  el.setAttribute('autocomplete', 'off'); el.setAttribute('autocorrect', 'off'); el.setAttribute('autocapitalize', 'off'); el.spellcheck = false;
+  el.name = `cell-${Math.random().toString(36).slice(2)}`; // no remembered-entry suggestions from the browser
   el.value = handler.value ?? '';
   if (handler.placeholder) el.placeholder = handler.placeholder;
   const w = Math.max(rect.width + 1, handler.area ? 200 : 64), h = handler.area ? Math.min(Math.max(rect.height, 120), innerHeight - rect.top - 60) : rect.height + 1;
