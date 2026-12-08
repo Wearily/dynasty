@@ -86,7 +86,10 @@ async function combineFor(year) {
 async function build(year) {
   const combine = await combineFor(year);
   const file = JSON.parse(await readFile(`data/nfl-draft-${year}.json`, 'utf8'));
-  const list = file.players.filter(p => p.espnId && ['QB', 'RB', 'WR', 'TE'].includes(p.pos));
+  let extra = [];
+  try { extra = JSON.parse(await readFile(`data/candidates-${year}.json`, 'utf8')).players; } catch {}
+  const seen = new Set(file.players.map(p => p.espnId));
+  const list = [...file.players, ...extra.filter(c => !seen.has(c.espnId))].filter(p => p.espnId && ['QB', 'RB', 'WR', 'TE'].includes(p.pos));
   const players = (await pool(list, 4, async p => {
     try { const x = await prospect(p, year); const c = combine.get(norm(p.name)); if (c && Object.values(c).some(v => v != null)) x.combine = c; return x; }
     catch (e) { console.log('skip', p.name, e.message); return null; }

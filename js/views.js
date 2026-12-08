@@ -164,7 +164,7 @@ export async function dataSource(year) {
     })()));
     return `<tr${r.on ? '' : ' class="off"'}>${cells.join('')}</tr>`;
   }).join('');
-  const addRow = `<tr>${td('UDFA', 'c udfa fc')}${td('', 'fc fcm edit add', '', on({ value: '', placeholder: 'Add player…', commit: t => model.addPlayer(year, t) }))}${td('', 'fc')}${td('', 'fc')}${x ? td('', 'fc') : ''}${td('', 'fc fend')}${DS.slice(5 + x).map(([k]) => sep(k, td('', RANKING.has(k) ? 'rk' : ''))).join('')}</tr>`;
+  const addRow = `<tr>${td('UDFA', 'c udfa fc')}${td('', 'fc fcm edit add', '', on({ value: '', placeholder: 'Add player…', list: model.suggestions(year), commit: t => model.addPlayer(year, t) }))}${td('', 'fc')}${td('', 'fc')}${x ? td('', 'fc') : ''}${td('', 'fc fend')}${DS.slice(5 + x).map(([k]) => sep(k, td('', RANKING.has(k) ? 'rk' : ''))).join('')}</tr>`;
   return table(DS.map(c => c[2]), groupRow + weightRow + nameRow, body + addRow);
 }
 

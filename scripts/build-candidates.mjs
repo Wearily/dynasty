@@ -1,7 +1,7 @@
-// Builds data/candidates-<year>.json: draft-eligible college skill players (juniors and seniors) who are producing,
-// found by crawling every FBS roster and ranking by this season's PPR points. ESPN's own prospect board only lists
-// its top ~100 prospects; this fills in the rest of the class so the Data Source and mock boards are complete.
-// Run before build-nfl-draft.mjs, which merges these in (without a rank) while the draft hasn't happened.
+// Builds data/candidates-<year>.json: the pool of producing college juniors and seniors (found by crawling every FBS roster,
+// ranked by this season's PPR points per game). Many of them won't declare, so none is added to the class automatically:
+// they are only offered as autocomplete suggestions in the Data Source's add-player row, and get their college stats built
+// (build-prospects.mjs) so a player you add has his numbers straight away.
 // Usage: node scripts/build-candidates.mjs 2027
 import { writeFile } from 'node:fs/promises';
 

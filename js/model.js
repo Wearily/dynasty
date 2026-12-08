@@ -55,6 +55,11 @@ const ageRate = age => {
 
 const UNRANKED_PICK = 130;
 const cache = new Map();
+// Names offered when adding a player to a class: producing college players who are not on the sheet yet.
+export function suggestions(year) {
+  const have = new Set(classInfo(year).rows.map(r => r.key));
+  return (state.candidates?.[year]?.players || []).filter(p => !have.has(norm(p.name))).map(p => p.name);
+}
 export const invalidate = () => cache.clear();
 
 /* ---- Draft Details source: which projected draft (or the real one) fills Team and NFL Draft Pick ---- */

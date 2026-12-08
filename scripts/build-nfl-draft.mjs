@@ -76,15 +76,6 @@ async function build(year) {
         });
       }
     }
-    // ESPN ranks only its top ~100 prospects: add the producing juniors and seniors found by build-candidates.mjs (unranked).
-    try {
-      const have = new Set(players.flatMap(p => [p.espnId, norm(p.name)]).filter(Boolean));
-      const extra = JSON.parse(await readFile(`data/candidates-${year}.json`, 'utf8')).players;
-      for (const c of extra) {
-        if (have.has(c.espnId) || have.has(norm(c.name))) continue;
-        players.push({ espnId: c.espnId, name: c.name, pos: c.pos, college: c.college, overall: null, round: null, pick: null, team: null, teamAbbr: null, espnRank: null, espnPosRank: null, espnGrade: null, source: 'stats' });
-      }
-    } catch {}
     players.sort((a, b) => (a.espnRank ?? 9999) - (b.espnRank ?? 9999));
   }
   const out = { year, state: made.length ? 'post' : 'pre', source: 'ESPN', updated: new Date().toISOString().slice(0, 10), players };
