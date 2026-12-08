@@ -1,16 +1,40 @@
 // Builds data/mocks-<year>.json: projected NFL drafts the Data Source's "Draft Details" can cycle through.
 // Every source maps player -> projected overall pick and team. Sources:
+//   - "Tankathon": Tankathon's public mock draft page (3 rounds, live-updating order). Parsed from its HTML, so it is skipped
+//     (with a warning) if the page layout changes.
 //   - "ESPN Board": ESPN's prospect ranking (all positions) laid over the current NFL draft order
 //     (reverse of the standings: worst record picks first). Rebuilt daily, so it follows the season.
 // To add a source, push another { id, name, url, picks } onto `sources` (picks: [{ name, overall, team, abbr }]).
 // Usage: node scripts/build-mocks.mjs 2027
 import { writeFile } from 'node:fs/promises';
+import { TEAM_NAME } from '../js/util.js';
 
 const SKILL = new Set(['QB', 'RB', 'WR', 'TE']);
 const CORE = 'https://sports.core.api.espn.com/v2/sports/football/leagues/nfl/seasons';
 const getJson = async url => { const r = await fetch(url.replace(/^http:/, 'https:')); if (!r.ok) throw new Error(`${r.status} ${url}`); return r.json(); };
 const attr = (list, name) => { const a = (list || []).find(x => x.name === name); const n = a ? Number(a.displayValue ?? a.value) : NaN; return Number.isFinite(n) && n > 0 ? n : null; };
 const stat = (e, name) => Number((e.stats.find(s => s.name === name) || {}).value ?? 0);
+
+const ABBR_FIX = { WSH: 'WAS', JAC: 'JAX', LA: 'LAR', OAK: 'LV', SD: 'LAC' };
+const decode = s => s.replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/&quot;/g, '"').trim();
+async function tankathon() {
+  const res = await fetch('https://www.tankathon.com/nfl/mock-draft', { headers: { 'user-agent': 'Mozilla/5.0 (dynasty-sheet build)' } });
+  if (!res.ok) throw new Error(`${res.status} tankathon`);
+  const html = await res.text();
+  const picks = [];
+  for (const blk of html.split('<div class="mock-row nfl">').slice(1)) {
+    const overall = Number(/mock-row-pick-number">(\d+)/.exec(blk)?.[1]);
+    const logo = /\/nfl\/([a-z]+)\.svg/.exec(blk)?.[1];
+    const name = /mock-row-name">([^<]+)/.exec(blk)?.[1];
+    const pos = /mock-row-school-position">\s*([A-Z0-9-]+)/.exec(blk)?.[1];
+    if (!overall || !logo || !name || !SKILL.has(pos)) continue;
+    const abbr = ABBR_FIX[logo.toUpperCase()] || logo.toUpperCase();
+    if (!TEAM_NAME[abbr]) { console.error('unknown team logo', logo); continue; }
+    picks.push({ name: decode(name), overall, team: TEAM_NAME[abbr], abbr });
+  }
+  if (!picks.length) throw new Error('no picks parsed');
+  return { id: 'tankathon', name: 'Tankathon', url: 'https://www.tankathon.com/nfl/mock-draft', note: "Tankathon's mock draft (live draft order after every game, traded picks and team needs)", picks };
+}
 
 async function build(year) {
   const sources = [];
@@ -33,6 +57,7 @@ async function build(year) {
     });
     sources.push({ id: 'espn-board', name: 'ESPN Board', url: 'https://www.espn.com/nfl/draft/', note: 'ESPN prospect ranking laid over the current NFL draft order (worst record picks first)', picks });
   } catch (e) { console.error('espn-board failed:', e.message); }
+  try { sources.unshift(await tankathon()); } catch (e) { console.error('tankathon failed:', e.message); }
   await writeFile(`data/mocks-${year}.json`, JSON.stringify({ year, updated: new Date().toISOString().slice(0, 10), sources }) + '\n');
   console.log(year, sources.map(s => `${s.name}: ${s.picks.length}`));
 }
