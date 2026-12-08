@@ -354,7 +354,7 @@ function sideHtml(key, deal, ev, S, ctx) {
   return `<section class="tside" data-key="${key}">
     <header><span class="role ${role === 'SENDER' ? 'snd' : 'rcv'}">${role}</span>
       <select class="tteam" data-team="${key}">${[...ctx.teams.values()].map(t => `<option value="${t.id}"${t.id === id ? ' selected' : ''}>${esc(t.name)}</option>`).join('')}</select>
-      <span class="tmeta" title="Window: lineup strength and record. Contenders pay up for proven players and discount picks; rebuilders do the reverse.">${team.window > 0.25 ? 'Contender' : team.window < -0.25 ? 'Rebuilder' : 'Middle'} · #${team.strengthRank} lineup · ${team.rosterSize}/${ctx.maxRoster} roster</span></header>
+      <span class="tmeta" title="Window: dynasty lineup value (ranked among the league) and record. Contenders pay up for proven players and discount picks; rebuilders do the reverse.">${team.window > 0.25 ? 'Contender' : team.window < -0.25 ? 'Rebuilder' : 'Middle'} · #${team.strengthRank} in dynasty value · ${team.rosterSize}/${ctx.maxRoster} roster</span></header>
     <p class="tgive">${esc(team.name)} sends</p>
     <ul>${rows || '<li class="empty">Nothing yet</li>'}</ul>
     <div class="tcombo" data-add="${key}"><input class="tin" type="text" placeholder="+ Add a player or pick…" autocomplete="off" spellcheck="false"><div class="tdrop" hidden></div></div>
