@@ -1,0 +1,5 @@
+{
+  "note": "Hand-entered birthdays (from memory, unverified) keyed by ESPN id, used only when ESPN has none. Never touched by the build scripts. Real birthdays replace these once a player is drafted.",
+  "5079720": { "name": "Jeremiah Smith", "dob": "2004-11-29" },
+  "4870906": { "name": "Arch Manning", "dob": "2004-04-27" }
+}

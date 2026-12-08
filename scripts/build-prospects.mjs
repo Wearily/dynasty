@@ -58,10 +58,13 @@ async function games(season, id) {
   })).filter(Boolean).sort((a, b) => a.date.localeCompare(b.date));
 }
 
+let BIRTHDAYS = {};
+try { BIRTHDAYS = JSON.parse(await readFile('data/birthdays.json', 'utf8')); } catch {}
+
 async function prospect(p, year) {
   const id = p.espnId;
   const a = await get(`${B}/athletes/${id}`);
-  const out = { espnId: id, name: p.name, pos: p.pos, dob: a?.dateOfBirth?.slice(0, 10) || null, exp: a?.experience?.years ?? null, height: a?.height || null, weight: a?.weight || null, college: p.college, collegeTeam: idOf(a?.team?.$ref), seasons: [], games: [] };
+  const out = { espnId: id, name: p.name, pos: p.pos, dob: a?.dateOfBirth?.slice(0, 10) || BIRTHDAYS[id]?.dob || null, exp: a?.experience?.years ?? null, height: a?.height || null, weight: a?.weight || null, college: p.college, collegeTeam: idOf(a?.team?.$ref), seasons: [], games: [] };
   for (const season of [year - 1, year - 2, year - 3]) {
     const res = await get(`${B}/seasons/${season}/types/2/athletes/${id}/statistics/0`);
     if (!res) continue;
