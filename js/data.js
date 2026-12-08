@@ -60,7 +60,7 @@ async function loadLeague(id) {
   return { id, season: Number(league.season), league, users: users || [], rosters: rosters || [], draft, picks, winners: winners || [], losers: losers || [], matchups: null };
 }
 
-export const state = { seed: null, nfl: null, leagues: [], traded: [], players: [], classPlayers: new Map(), nflDraft: {}, prospects: {}, reference: null, nflTeams: null, colleges: null, mocks: {}, candidates: {}, loadedAt: null };
+export const state = { seed: null, nfl: null, leagues: [], traded: [], players: [], classPlayers: new Map(), nflDraft: {}, prospects: {}, reference: null, nflTeams: null, colleges: null, mocks: {}, candidates: {}, manual: {}, loadedAt: null };
 
 export async function loadAll({ force = false } = {}) {
   const [seed, nfl] = await Promise.all([state.seed || getJson('data/seed.json'), sleeper('/state/nfl')]);
@@ -88,9 +88,9 @@ export async function loadAll({ force = false } = {}) {
   const years = classYears();
   const files = await Promise.all(years.map(y => local(`data/nfl-draft-${y}.json`)));
   years.forEach((y, i) => { state.nflDraft[y] = files[i]; });
-  const [candFiles, mockFiles, reference, nflTeams, colleges, pros] = await Promise.all([Promise.all(years.map(y => local(`data/candidates-${y}.json`))), Promise.all(years.map(y => local(`data/mocks-${y}.json`))), local('data/reference.json'), local('data/nfl-teams.json'), local('data/colleges.json'), Promise.all(years.map(y => local(`data/prospects-${y}.json`)))]);
+  const [manualFiles, candFiles, mockFiles, reference, nflTeams, colleges, pros] = await Promise.all([Promise.all(years.map(y => local(`data/manual-${y}.json`))), Promise.all(years.map(y => local(`data/candidates-${y}.json`))), Promise.all(years.map(y => local(`data/mocks-${y}.json`))), local('data/reference.json'), local('data/nfl-teams.json'), local('data/colleges.json'), Promise.all(years.map(y => local(`data/prospects-${y}.json`)))]);
   Object.assign(state, { reference, nflTeams, colleges });
-  years.forEach((y, i) => { state.prospects[y] = pros[i]; state.mocks[y] = mockFiles[i]; state.candidates[y] = candFiles[i]; });
+  years.forEach((y, i) => { state.prospects[y] = pros[i]; state.mocks[y] = mockFiles[i]; state.candidates[y] = candFiles[i]; state.manual[y] = manualFiles[i]; });
   return state;
 }
 

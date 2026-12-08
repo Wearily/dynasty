@@ -147,6 +147,7 @@ export function collegeStyle(t) {
   const bg = t.color, fg = t.alt && contrast(bg, t.alt) >= 3 ? t.alt : lum(bg) > 0.4 ? '000000' : 'ffffff';
   return `background:#${bg};color:#${fg}`;
 }
+export const collegeLogo = (name, list) => { const t = collegeInfo(name, list); return t ? `${CDN}/teamlogos/ncaa/500/${t.id}.png` : null; };
 export function collegeCell(name, list, compact = false) {
   const t = collegeInfo(name, list);
   if (!t && compact) return { html: '–', style: '', title: 'No College' };

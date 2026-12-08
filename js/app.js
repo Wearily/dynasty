@@ -2,7 +2,7 @@ import { state, loadAll, current, leagueFor, upcomingClass, loadMatchups, clearG
 import * as model from './model.js';
 import * as store from './store.js';
 import * as views from './views.js';
-import { yy, esc, ui, setFaces, setCollege } from './util.js';
+import { yy, esc, ui, setFaces, setCollege, collegeLogo } from './util.js';
 
 const $ = id => document.getElementById(id);
 const sheet = $('sheet'), tabsEl = $('tabs');
@@ -135,7 +135,7 @@ function openEditor(cell) {
   const w = Math.max(rect.width + 1, handler.area ? 200 : 64), h = handler.area ? Math.min(Math.max(rect.height, 120), innerHeight - rect.top - 60) : rect.height + 1;
   Object.assign(el.style, { left: `${Math.min(rect.left - 1, innerWidth - w - 4)}px`, top: `${rect.top - 1}px`, width: `${w}px`, height: `${h}px` });
   let list = null, matches = [], hi = -1;
-  const accept = () => { if (hi >= 0 && matches[hi]) { el.value = matches[hi]; return true; } return false; };
+  const accept = () => { if (hi >= 0 && matches[hi]) { el.value = matches[hi].v; return true; } return false; };
   if (handler.list) {
     // Autocomplete: words in the typed text must each start a word of the suggestion; whole-name prefixes first.
     list = document.createElement('div');
@@ -145,17 +145,25 @@ function openEditor(cell) {
     const draw = () => {
       const q = el.value.trim().toLowerCase();
       const toks = q.split(/\s+/).filter(Boolean);
+      // Suggestions are plain names or {label, pos, college}; the object form also shows the school logo and position.
       matches = !q ? [] : handler.list
-        .map(v => ({ v, l: v.toLowerCase() }))
+        .map(v => (typeof v === 'string' ? { v, l: v.toLowerCase() } : { v: v.label, l: v.label.toLowerCase(), item: v }))
         .filter(x => x.l !== q && toks.every(t => x.l.split(/[\s.'-]+/).some(wd => wd.startsWith(t))))
         .sort((x, y) => (y.l.startsWith(q) - x.l.startsWith(q)) || x.l.localeCompare(y.l))
-        .slice(0, 8).map(x => x.v);
+        .slice(0, 8);
       hi = matches.length ? 0 : -1;
       paint();
     };
     const paint = () => {
       list.style.display = matches.length ? 'block' : 'none';
-      list.innerHTML = matches.map((m, i) => `<div class="opt${i === hi ? ' on' : ''}" data-i="${i}">${esc(m)}</div>`).join('');
+      list.innerHTML = matches.map((m, i) => {
+        const it = m.item, logo = it && collegeLogo(it.college, state.colleges?.teams);
+        const extra = it ? `${logo ? `<img class="sl" alt="" src="${logo}">` : '<span class="sl"></span>'}` : '';
+        return `<div class="opt${i === hi ? ' on' : ''}" data-i="${i}">${extra}<span class="sn">${esc(m.v)}</span>${it?.pos ? `<span class="sp">${esc(it.pos)}</span>` : ''}</div>`;
+      }).join('');
+      // Near the bottom of the window the list opens upward instead of running off the screen.
+      list.style.top = `${rect.bottom + 1}px`;
+      if (matches.length && rect.bottom + 1 + list.offsetHeight > innerHeight) list.style.top = `${Math.max(4, rect.top - list.offsetHeight - 1)}px`;
     };
     el.addEventListener('input', draw);
     list.addEventListener('mousedown', e => {

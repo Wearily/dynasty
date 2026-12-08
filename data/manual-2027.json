@@ -1,0 +1,12 @@
+{
+  "note": "Hand-picked 2027 draft prospects. Never touched by the build scripts; ids and classes verified against ESPN's 2026 college rosters.",
+  "players": [
+    { "name": "Julian Sayin", "pos": "QB", "college": "Ohio State", "espnId": "5079712" },
+    { "name": "Dylan Raiola", "pos": "QB", "college": "Oregon", "espnId": "5079572" },
+    { "name": "Sam Leavitt", "pos": "QB", "college": "LSU", "espnId": "5078810" },
+    { "name": "Ahmad Hardy", "pos": "RB", "college": "Missouri", "espnId": "5197065" },
+    { "name": "Nate Frazier", "pos": "RB", "college": "Georgia", "espnId": "5084047" },
+    { "name": "Duce Robinson", "pos": "WR", "college": "Florida State", "espnId": "4870922" },
+    { "name": "Hykeem Williams", "pos": "WR", "college": "Colorado", "espnId": "4871048" }
+  ]
+}

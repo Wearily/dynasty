@@ -58,7 +58,7 @@ const cache = new Map();
 // Names offered when adding a player to a class: producing college players who are not on the sheet yet.
 export function suggestions(year) {
   const have = new Set(classInfo(year).rows.map(r => r.key));
-  return (state.candidates?.[year]?.players || []).filter(p => !have.has(norm(p.name))).map(p => p.name);
+  return (state.candidates?.[year]?.players || []).filter(p => !have.has(norm(p.name))).map(p => ({ label: p.name, pos: p.pos, college: p.college }));
 }
 export const invalidate = () => cache.clear();
 
@@ -126,6 +126,7 @@ export function classInfo(year) {
     const name = `${pk.metadata?.first_name || ''} ${pk.metadata?.last_name || ''}`.trim();
     touch(name, { pick: pk });
   }
+  for (const p of state.manual?.[year]?.players || []) touch(p.name, { manual: p });
   for (const name of store.get(['class', year, 'added'], [])) touch(name, { added: true });
 
   const teams = lg?.league.total_rosters || current().league.total_rosters || 10;
@@ -147,12 +148,12 @@ export function classInfo(year) {
     if (locked) for (const k of ['pos', 'team', 'nflPick']) delete ed[k];
     const sp = (s.pick && byId.get(s.pick.player_id)) || sleeperClass.get(s.key);
     const pick = (k, ...rest) => { for (const v of [ed[k], ...rest]) if (v !== undefined && v !== null && v !== '') return v; return null; };
-    const r = { key: s.key, id: sp?.id || s.pick?.player_id || null, name: nd?.name || seed.name || sp?.name || s.name, added: !!s.added && !s.seed && !s.nfl && !s.pick };
+    const r = { key: s.key, id: sp?.id || s.pick?.player_id || null, name: nd?.name || seed.name || sp?.name || s.name, added: !!s.added && !s.seed && !s.nfl && !s.pick && !s.manual };
     r.locked = locked;
     r.edited = new Set(Object.keys(ed).filter(k => ed[k] != null && ed[k] !== ''));
-    r.espnId = nd?.espnId || sp?.espnId || null;
-    r.college = nd?.college || sp?.college || seed.college || null;
-    r.pos = pick('pos', nd?.pos, seed.pos, sp?.pos, s.pick?.metadata?.position);
+    r.espnId = nd?.espnId || sp?.espnId || s.manual?.espnId || null;
+    r.college = nd?.college || sp?.college || seed.college || s.manual?.college || null;
+    r.pos = pick('pos', nd?.pos, seed.pos, s.manual?.pos, sp?.pos, s.pick?.metadata?.position);
     r.team = mockPicks ? mp?.team ?? null : pick('team', nd?.team, seed.team, teamNick(sp?.team), teamNick(s.pick?.metadata?.team));
     r.nflPick = mockPicks ? mp?.overall ?? null : pick('nflPick', nd?.overall, seed.nflPick);
     r.pickProjected = !!mp;
