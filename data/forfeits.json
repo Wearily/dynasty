@@ -1,0 +1,15 @@
+{
+  "note": "Picks forfeited under rule 4 (a punishment not carried out). Keyed by draft year, round and the ORIGINAL owner, so the forfeit follows the pick, not the slot. A tick or untick on the Draft Order tab overrides this in that browser.",
+  "2027": [
+    {
+      "round": 1,
+      "original": "Ethan K",
+      "why": "Punishment not completed"
+    },
+    {
+      "round": 3,
+      "original": "Ethan K",
+      "why": "Punishment not completed"
+    }
+  ]
+}

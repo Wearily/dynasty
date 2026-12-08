@@ -306,8 +306,8 @@ export function draftOrderView(year) {
       const e = (i + 1) % o.teams === 0 && i + 1 < f.rows.length ? ' dbl' : '';
       return `${gap}${td(r.round, `c${e}`, `background:${ROUND_FILL[(r.round - 1) % ROUND_FILL.length]}`)}${owner(r.owner, `i${e}`)}${owner(r.original, e.trim())}`;
     }).join('');
-    const fx = model.isForfeited(year, p.label) ? ' forf' : '';
-    return `<tr>${td(p.round, `c${end}${fx}`, `background:${fill}`)}${owner(p.owner, `i${end}${fx}`)}${owner(p.original, `${end.trim()}${fx}`)}${td(check(!!fx), `c click${end}`, '', on({ click: () => model.toggleForfeit(year, p.label) }) + ' title="Forfeited pick"')}<td class="fz"></td>${td(p.slot === 1 ? `<u>${p.label}</u>` : p.label, `c${end}${fx}`, roundBg(p.round))}${owner(p.owner, `${end.trim()}${fx}`)}${p.original === p.owner ? td('', `${end.trim()}${fx}`) : owner(p.original, `${end.trim()}${fx}`)}${rule}${fut}</tr>`;
+    const fx = model.isForfeited(year, p) ? ' forf' : '';
+    return `<tr>${td(p.round, `c${end}${fx}`, `background:${fill}`)}${owner(p.owner, `i${end}${fx}`)}${owner(p.original, `${end.trim()}${fx}`)}${td(check(!!fx), `c click${end}`, '', on({ click: () => model.toggleForfeit(year, p) }) + ' title="Forfeited pick"')}<td class="fz"></td>${td(p.slot === 1 ? `<u>${p.label}</u>` : p.label, `c${end}${fx}`, roundBg(p.round))}${owner(p.owner, `${end.trim()}${fx}`)}${p.original === p.owner ? td('', `${end.trim()}${fx}`) : owner(p.original, `${end.trim()}${fx}`)}${rule}${fut}</tr>`;
   }).join('');
   return table(widths, head, body);
 }

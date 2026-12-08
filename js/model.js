@@ -307,8 +307,13 @@ export function draftOrder(year) {
 }
 
 // Forfeited picks (rule 4: a punishment not carried out costs the loser picks). Keyed by the pick's label, e.g. "1.05".
-export const isForfeited = (year, label) => !!store.get(['forfeit', Number(year), label], false);
-export const toggleForfeit = (year, label) => store.set(['forfeit', Number(year), label], isForfeited(year, label) ? undefined : true);
+const forfeitKey = pk => `${pk.round}:${pk.original}`;
+export function isForfeited(year, pk) {
+  const own = store.get(['forfeit', Number(year), forfeitKey(pk)]);   // a tick or untick in this browser wins
+  if (own !== undefined) return !!own;
+  return (state.forfeits?.[year] || []).some(f => f.round === pk.round && f.original === pk.original);
+}
+export const toggleForfeit = (year, pk) => store.set(['forfeit', Number(year), forfeitKey(pk)], !isForfeited(year, pk));
 
 // Seasons after `year` that already have traded picks: ownership only, the order is not known yet.
 export function futureOwnership(year) {
@@ -448,7 +453,7 @@ export function board(year, kind, idx = 0) {
   const taken = new Set();
   // A forfeited slot is skipped on a mock (the real draft page keeps it: the league fills it with a throwaway pick).
   // Labels stay (1.05 is still 1.05), but the overall pick number closes up for grading.
-  const live = kind === 'mock' ? order.picks.filter(p => !isForfeited(year, p.label)).map((p, i) => ({ ...p, pickNo: i + 1 })) : order.picks;
+  const live = kind === 'mock' ? order.picks.filter(p => !isForfeited(year, p)).map((p, i) => ({ ...p, pickNo: i + 1 })) : order.picks;
   const rows = live.map(p => {
     let name = '', meta = null;
     if (kind === 'mock') name = store.get([...path, 'picks', p.label], seedByPick.get(p.label)?.player) || '';

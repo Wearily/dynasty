@@ -60,7 +60,7 @@ async function loadLeague(id) {
   return { id, season: Number(league.season), league, users: users || [], rosters: rosters || [], draft, picks, winners: winners || [], losers: losers || [], matchups: null };
 }
 
-export const state = { seed: null, nfl: null, leagues: [], traded: [], players: [], classPlayers: new Map(), nflDraft: {}, prospects: {}, reference: null, nflTeams: null, colleges: null, values: null, mocks: {}, candidates: {}, manual: {}, loadedAt: null };
+export const state = { forfeits: {}, seed: null, nfl: null, leagues: [], traded: [], players: [], classPlayers: new Map(), nflDraft: {}, prospects: {}, reference: null, nflTeams: null, colleges: null, values: null, mocks: {}, candidates: {}, manual: {}, loadedAt: null };
 
 export async function loadAll({ force = false } = {}) {
   const [seed, nfl] = await Promise.all([state.seed || getJson('data/seed.json'), sleeper('/state/nfl')]);
@@ -90,6 +90,7 @@ export async function loadAll({ force = false } = {}) {
   years.forEach((y, i) => { state.nflDraft[y] = files[i]; });
   const [manualFiles, candFiles, mockFiles, reference, nflTeams, colleges, pros, values] = await Promise.all([Promise.all(years.map(y => local(`data/manual-${y}.json`))), Promise.all(years.map(y => local(`data/candidates-${y}.json`))), Promise.all(years.map(y => local(`data/mocks-${y}.json`))), local('data/reference.json'), local('data/nfl-teams.json'), local('data/colleges.json'), Promise.all(years.map(y => local(`data/prospects-${y}.json`))), local('data/values.json')]);
   Object.assign(state, { reference, nflTeams, colleges, values });
+  state.forfeits = (await local('data/forfeits.json')) || {};
   years.forEach((y, i) => { state.prospects[y] = pros[i]; state.mocks[y] = mockFiles[i]; state.candidates[y] = candFiles[i]; state.manual[y] = manualFiles[i]; });
   return state;
 }

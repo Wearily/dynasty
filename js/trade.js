@@ -88,7 +88,7 @@ async function buildContext() {
     for (let round = 1; round <= rounds; round++) for (const o of lg.rosters) {
       const owner = tr.get(`${round}:${o.roster_id}`) ?? o.roster_id;
       const slot = season === y0 ? order.slots.findIndex(s => s.rosterId === o.roster_id) + 1 : 0;
-      if (season === y0 && model.isForfeited(y0, `${round}.${String(slot).padStart(2, '0')}`)) continue;   // forfeited: no longer exists
+      if (season === y0 && model.isForfeited(y0, { round, original: ownerName(lg, o.roster_id) })) continue;   // forfeited: no longer exists
       teams.get(owner)?.picks.push({ type: 'pick', id: `k:${season}:${round}:${o.roster_id}`, season, round, orig: o.roster_id, origName: ownerName(lg, o.roster_id), slot, owner,
         weakRank: weakest.findIndex(t => t.id === o.roster_id) + 1 });
     }
@@ -285,12 +285,43 @@ function assetLabel(a, S, ctx) {
   return `${a.season} ${slot}${via}${proj}`;
 }
 
-function optionList(team, deal, S, ctx, own) {
+const LOGO = { WAS: 'wsh' };
+const teamLogo = t => (t ? `https://a.espncdn.com/i/teamlogos/nfl/500/${(LOGO[t] || t).toLowerCase()}.png` : '');
+const POS_CLR = { QB: '#fce8e6;color:#a50e0e', RB: '#e6f4ea;color:#137333', WR: '#e8f0fe;color:#1967d2', TE: '#fef7e0;color:#b06000' };
+const imgHide = ' onerror="this.style.visibility=\'hidden\'"';
+
+// Everything a team could still put in the deal, with the numbers to choose by.
+function comboItems(team, deal, S, ctx) {
   const used = new Set([...deal.A, ...deal.B]);
-  const pl = [...team.players].filter(p => !used.has(p.id)).sort((a, b) => b.value - a.value);
-  const pk = team.picks.filter(p => !used.has(p.id)).sort((a, b) => a.season - b.season || a.round - b.round || a.slot - b.slot);
-  const opt = a => `<option value="${a.id}">${a.type === 'player' ? `${esc(a.name)} (${a.pos}${a.team ? ' ' + a.team : ''}) ${fmt(baseValue(a, S, ctx))}` : `${a.season} ${a.slot && a.season === ctx.y0 ? a.round + '.' + String(a.slot).padStart(2, '0') : ord(a.round) + ' rd'}${a.orig !== a.owner ? ' (' + esc(a.origName) + ')' : ''} ${fmt(baseValue(a, S, ctx))}`}</option>`;
-  return `<option value="">+ Add a player or pick…</option><optgroup label="Players">${pl.map(opt).join('')}</optgroup><optgroup label="Picks">${pk.map(opt).join('')}</optgroup>`;
+  const byId = new Map(state.players.map(p => [p.id, p]));
+  const items = [];
+  for (const a of team.players) {
+    if (used.has(a.id)) continue;
+    const v = baseValue(a, S, ctx), sp = byId.get(a.pid);
+    const started = a.starts && a.starts.healthy >= 3 ? `started ${a.starts.started}/${a.starts.healthy}` : '';
+    const trend = a.trend ? `<span class="${a.trend > 0 ? 'up' : 'dn'}">${a.trend > 0 ? '▲' : '▼'}${Math.abs(Math.round(a.trend))} 30d</span>` : '';
+    items.push({ id: a.id, group: 'Players', value: v, text: `${a.name} ${a.pos} ${a.team || ''}`.toLowerCase(),
+      html: `<img class="tph" loading="lazy" alt=""${imgHide} src="https://a.espncdn.com/i/headshots/nfl/players/full/${sp?.espnId || ''}.png">
+        <span class="tinfo"><span class="tn">${esc(a.name)} <span class="tpos" style="background:${POS_CLR[a.pos] || '#eee'}">${a.pos}</span></span>
+        <span class="ts">${a.team ? `<img class="tlg" alt=""${imgHide} src="${teamLogo(a.team)}">${esc(a.team)}` : 'Free agent'}${a.age ? ` · ${a.age.toFixed(0)} yrs` : ''}${a.rookie ? ' · rookie' : ''}${started ? ` · ${started}` : ''} ${trend}</span></span>` });
+  }
+  for (const a of team.picks) {
+    if (used.has(a.id)) continue;
+    const v = baseValue(a, S, ctx);
+    const label = a.season === ctx.y0 && a.slot ? `${a.round}.${String(a.slot).padStart(2, '0')}` : ord(a.round);
+    items.push({ id: a.id, group: 'Picks', value: v, text: `${a.season} ${label} ${a.origName} pick ${a.proj?.name || ''}`.toLowerCase(),
+      html: `<span class="tph tpk">${a.season === ctx.y0 && a.slot ? label : ord(a.round)}</span>
+        <span class="tinfo"><span class="tn">${a.season} ${a.season === ctx.y0 && a.slot ? label : ord(a.round) + ' round'}</span>
+        <span class="ts">${a.orig !== a.owner ? `via ${esc(a.origName)}` : 'own pick'}${a.proj ? ` · board: ${esc(a.proj.name)} <span class="tpos" style="background:${POS_CLR[a.proj.pos] || '#eee'}">${a.proj.pos}</span>` : ''}</span></span>` });
+  }
+  const top = Math.max(1, ...items.map(i => i.value));
+  return items.map(i => ({ ...i, bar: i.value / top }));
+}
+const optHtml = (i, n, hi) => `<div class="topt${n === hi ? ' on' : ''}" data-id="${i.id}" data-n="${n}">${i.html}<span class="tval">${fmt(i.value)}<i style="width:${Math.round(i.bar * 100)}%"></i></span></div>`;
+function dropHtml(items, hi) {
+  let out = '', last = '';
+  items.forEach((i, n) => { if (i.group !== last) { out += `<div class="tgrp">${i.group}</div>`; last = i.group; } out += optHtml(i, n, hi); });
+  return out || '<div class="tnone">Nothing matches</div>';
 }
 
 function sideHtml(key, deal, ev, S, ctx) {
@@ -307,7 +338,7 @@ function sideHtml(key, deal, ev, S, ctx) {
       <span class="tmeta" title="Window: lineup strength and record. Contenders pay up for proven players and discount picks; rebuilders do the reverse.">${team.window > 0.25 ? 'Contender' : team.window < -0.25 ? 'Rebuilder' : 'Middle'} · #${team.strengthRank} lineup · ${team.rosterSize}/${ctx.maxRoster} roster</span></header>
     <p class="tgive">${esc(team.name)} sends</p>
     <ul>${rows || '<li class="empty">Nothing yet</li>'}</ul>
-    <select class="tadd" data-add="${key}">${optionList(team, deal, S, ctx)}</select>
+    <div class="tcombo" data-add="${key}"><input class="tin" type="text" placeholder="+ Add a player or pick…" autocomplete="off" spellcheck="false"><div class="tdrop" hidden></div></div>
     <p class="ttot">${fmt(list.reduce((a, x) => a + baseValue(x, S, ctx), 0))} market value</p>
   </section>`;
 }
@@ -402,8 +433,7 @@ export function mount(root) {
   const setS = (k, v) => store.set(['trade', 'settings'], { ...store.get(['trade', 'settings'], {}), [k]: v });
   root.addEventListener('change', e => {
     const t = e.target;
-    if (t.matches('[data-add]') && t.value) upd(d => d[t.dataset.add].push(t.value));
-    else if (t.matches('[data-team]')) upd(d => { const k = t.dataset.team; d[k === 'A' ? 'a' : 'b'] = Number(t.value); d[k] = []; if (d.a === d.b) { d[k === 'A' ? 'b' : 'a'] = [...CTX.teams.keys()].find(i => i !== d.a); d[k === 'A' ? 'B' : 'A'] = []; } });
+    if (t.matches('[data-team]')) upd(d => { const k = t.dataset.team; d[k === 'A' ? 'a' : 'b'] = Number(t.value); d[k] = []; if (d.a === d.b) { d[k === 'A' ? 'b' : 'a'] = [...CTX.teams.keys()].find(i => i !== d.a); d[k === 'A' ? 'B' : 'A'] = []; } });
     else if (t.name === 'snd') upd(d => { d.sender = t.value; });
     else if (t.matches('[data-tog]')) { setS(t.dataset.tog, t.checked); rerender(); }
     else if (t.matches('[data-s]')) { setS(t.dataset.s, Number(t.value)); BOARD = null; rerender(); }
@@ -416,6 +446,29 @@ export function mount(root) {
     t.nextElementSibling.innerHTML = Number(t.value) === def ? fmtS(Number(t.value), Number(t.step)) : `<b>${fmtS(Number(t.value), Number(t.step))}</b>`;
     renderResult();
   });
+  // Searchable add-box: type to filter by name, team, position or pick; arrows and Enter work; sorted by market value.
+  let cb = null;   // { key, items, hi }
+  const shown = () => { const q = cb.input.value.trim().toLowerCase(), toks = q.split(/\s+/).filter(Boolean); return cb.all.filter(i => toks.every(t => i.text.includes(t))).sort((x, y) => (x.group === y.group ? 0 : x.group === 'Players' ? -1 : 1) || y.value - x.value).slice(0, 80); };
+  const paint = () => { cb.items = shown(); cb.hi = Math.min(cb.hi, cb.items.length - 1); cb.drop.innerHTML = dropHtml(cb.items, cb.hi); cb.drop.hidden = false; cb.drop.querySelector('.on')?.scrollIntoView({ block: 'nearest' }); };
+  const close = () => { if (cb) cb.drop.hidden = true; cb = null; };
+  const pickItem = id => { const key = cb.key; close(); upd(d => d[key].push(id)); };
+  root.addEventListener('focusin', e => {
+    const input = e.target.closest('.tin');
+    if (!input) return;
+    const box = input.parentElement, key = box.dataset.add, d = getDeal(), team = CTX.teams.get(key === 'A' ? d.a : d.b);
+    cb = { key, input, drop: box.querySelector('.tdrop'), all: comboItems(team, d, settings(), CTX), items: [], hi: 0 };
+    paint();
+  });
+  root.addEventListener('input', e => { if (e.target.closest('.tin') && cb) { cb.hi = 0; paint(); } });
+  root.addEventListener('keydown', e => {
+    if (!cb || !e.target.closest('.tin')) return;
+    if (e.key === 'ArrowDown') { cb.hi = Math.min(cb.items.length - 1, cb.hi + 1); paint(); e.preventDefault(); }
+    else if (e.key === 'ArrowUp') { cb.hi = Math.max(0, cb.hi - 1); paint(); e.preventDefault(); }
+    else if (e.key === 'Enter' && cb.items[cb.hi]) { pickItem(cb.items[cb.hi].id); e.preventDefault(); }
+    else if (e.key === 'Escape') { cb.input.blur(); close(); }
+  });
+  root.addEventListener('mousedown', e => { const o = e.target.closest('.topt'); if (o && cb) { e.preventDefault(); pickItem(o.dataset.id); } });
+  root.addEventListener('focusout', e => { const input = e.target.closest('.tin'); if (input) setTimeout(() => { if (cb && cb.input === input) close(); }, 120); });
   root.addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
