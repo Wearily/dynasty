@@ -291,14 +291,15 @@ const POS_CLR = { QB: '#fce8e6;color:#a50e0e', RB: '#e6f4ea;color:#137333', WR: 
 const imgHide = ' onerror="this.style.visibility=\'hidden\'"';
 
 let PID = null, PIDSRC = null;
-const espnOf = pid => { if (PIDSRC !== state.players) { PIDSRC = state.players; PID = new Map(state.players.map(p => [p.id, p.espnId])); } return PID.get(pid) || ''; };
+const espnOf = pid => { if (PIDSRC !== state.players) { PIDSRC = state.players; PID = new Map(state.players.map(p => [p.id, p.espnId])); } return PID.get(pid) || CTX?.market.players.get(pid)?.espnId || ''; };
 // One asset as a card: photo, name and position, team logo, age, role, games started and 30-day trend (or a pick and the prospect it buys).
 // The add-box list and the chosen asset in the deal both use it, so they look alike.
 function assetInfo(a, ctx) {
   if (a.type === 'player') {
     const started = a.starts && a.starts.healthy >= 3 ? `started ${a.starts.started}/${a.starts.healthy}` : '';
     const trend = a.trend ? `<span class="${a.trend > 0 ? 'up' : 'dn'}">${a.trend > 0 ? '▲' : '▼'}${Math.abs(Math.round(a.trend))} 30d</span>` : '';
-    return `<img class="tph" loading="lazy" alt=""${imgHide} src="https://a.espncdn.com/i/headshots/nfl/players/full/${espnOf(a.pid)}.png">
+    const id = espnOf(a.pid);
+    return `${id ? `<img class="tph" loading="lazy" alt="" data-id="${id}" data-order="nfl,college-football" data-step="0" src="https://a.espncdn.com/i/headshots/nfl/players/full/${id}.png">` : '<span class="tph"></span>'}
       <span class="tinfo"><span class="tn">${esc(a.name)} <span class="tpos" style="background:${POS_CLR[a.pos] || '#eee'}">${a.pos}</span></span>
       <span class="ts">${a.team ? `<img class="tlg" alt=""${imgHide} src="${teamLogo(a.team)}">${esc(a.team)}` : 'Free agent'}${a.age ? ` · ${a.age.toFixed(0)} yrs` : ''}${a.rookie ? ' · rookie' : ''}${started ? ` · ${started}` : ''} ${trend}</span></span>`;
   }

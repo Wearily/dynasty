@@ -197,14 +197,14 @@ let marketMem = null;
 // daily data/values.json build as the fallback. players: sleeper id → {value, trend, age}; picks: "season:round:E|M|L|G" → value.
 export async function loadMarket() {
   if (marketMem) return marketMem;
-  let c = await idbGet('market1'), rows = null;
+  let c = await idbGet('market2'), rows = null;
   if (fresh(c, 6)) rows = c.rows;
   else {
     try {
       const n = current().league.total_rosters || 10;
       const raw = await getJson(`https://api.fantasycalc.com/values/current?isDynasty=true&numQbs=1&numTeams=${n}&ppr=1`);
-      rows = raw.map(x => ({ id: x.player?.sleeperId ? String(x.player.sleeperId) : null, name: x.player?.name, pos: x.player?.position, age: x.player?.maybeAge ?? null, value: x.value, trend: x.trend30Day ?? 0 }));
-      idbSet('market1', { at: Date.now(), rows });
+      rows = raw.map(x => ({ id: x.player?.sleeperId ? String(x.player.sleeperId) : null, espnId: x.player?.espnId ? String(x.player.espnId) : null, name: x.player?.name, pos: x.player?.position, age: x.player?.maybeAge ?? null, value: x.value, trend: x.trend30Day ?? 0 }));
+      idbSet('market2', { at: Date.now(), rows });
     } catch { rows = c?.rows || null; }
   }
   if (!rows && state.values?.fc) rows = [...state.values.fc.players.map(p => ({ id: p.sleeperId, name: p.name, pos: p.pos, age: p.age, value: p.value, trend: p.trend ?? 0 })), ...state.values.fc.picks.map(p => ({ name: p.name, pos: 'PICK', value: p.value }))];

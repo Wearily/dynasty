@@ -154,7 +154,7 @@ $('college').addEventListener('change', e => { setCollege(e.target.checked); ren
 // A headshot that 404s on one ESPN path is retried on the other (pro / college); then it is dropped.
 sheet.addEventListener('error', e => {
   const img = e.target;
-  if (!(img instanceof HTMLImageElement) || !img.classList.contains('face')) return;
+  if (!(img instanceof HTMLImageElement) || !(img.classList.contains('face') || img.classList.contains('tph'))) return;
   const order = (img.dataset.order || '').split(','), step = Number(img.dataset.step) + 1;
   if (step < order.length) { img.dataset.step = step; img.src = `https://a.espncdn.com/i/headshots/${order[step]}/players/full/${img.dataset.id}.png`; }
   else img.style.visibility = 'hidden';
