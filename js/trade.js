@@ -452,7 +452,12 @@ export function mount(root) {
   const setS = (k, v) => store.set(['trade', 'settings'], { ...store.get(['trade', 'settings'], {}), [k]: v });
   root.addEventListener('change', e => {
     const t = e.target;
-    if (t.matches('[data-team]')) upd(d => { const k = t.dataset.team; d[k === 'A' ? 'a' : 'b'] = Number(t.value); d[k] = []; if (d.a === d.b) { d[k === 'A' ? 'b' : 'a'] = [...CTX.teams.keys()].find(i => i !== d.a); d[k === 'A' ? 'B' : 'A'] = []; } });
+    if (t.matches('[data-team]')) upd(d => {
+      const k = t.dataset.team, tk = k === 'A' ? 'a' : 'b', ok = k === 'A' ? 'b' : 'a', other = k === 'A' ? 'B' : 'A', keep = settings().anyRoster;
+      const old = d[tk]; d[tk] = Number(t.value);
+      if (!keep) d[k] = [];
+      if (d.a === d.b) { d[ok] = keep && old !== d[tk] ? old : [...CTX.teams.keys()].find(i => i !== d.a); if (!keep) d[other] = []; }
+    });
     else if (t.name === 'snd') upd(d => { d.sender = t.value; });
     else if (t.matches('[data-tog]')) { setS(t.dataset.tog, t.checked); rerender(); }
     else if (t.matches('[data-s]')) { setS(t.dataset.s, Number(t.value)); BOARD = null; rerender(); }
