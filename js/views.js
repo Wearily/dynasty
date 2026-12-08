@@ -96,7 +96,13 @@ export function dataSource(year) {
     if (!model.RATING_KEYS.includes(k)) return td();
     return weightEdit(['class', year, 'weights', k], weights[k], 'Weight');
   }).join('')}</tr>`;
-  const nameRow = `<tr class="frozen hdr">${DS.slice(1).map(([k, h]) => td(esc(h), `b ${FROZEN[k] || ''}${RANKING.has(k) ? ' rk' : ''}`, '', ` title="${esc(MODEL_HELP[k] || h)}"`)).join('')}</tr>`;
+  // Click a header to sort by it (click again to flip the direction).
+  const sortable = new Set(sortables(year));
+  const nameRow = `<tr class="frozen hdr">${DS.slice(1).map(([k, h]) => {
+    const on_ = sort.col === k, can = sortable.has(k);
+    const label = esc(h) + (on_ ? `<span class="dir">${sort.dir === 'asc' ? '▲' : '▼'}</span>` : '');
+    return td(label, `b ${FROZEN[k] || ''}${RANKING.has(k) ? ' rk' : ''}${can ? ' click' : ''}`, '', ` title="${esc((MODEL_HELP[k] || h) + (can ? ' — click to sort' : ''))}"` + (can ? on({ click: () => model.toggleSort(year, k) }) : ''));
+  }).join('')}</tr>`;
 
   const body = rows.map(r => {
     const round = r.slot === 'UDFA' ? -1 : Number(r.slot.split('.')[0]) - 1;
