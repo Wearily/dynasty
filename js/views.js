@@ -40,6 +40,15 @@ const DS_MODEL = [
   ['weighted', 'Overall (weighted)', 76], ['avgAll', 'AVG (all)', 58], ['age', 'Age (Draft Day)', 56], ['birthday', 'Birthday', 74],
 ];
 const dsFor = year => (model.isModelClass(year) ? DS_MODEL : DS_LEGACY);
+// First column of each rating section: gets the heavy left border all the way down the sheet.
+const groupStarts = year => {
+  if (!model.isModelClass(year)) return new Set();
+  const out = new Set(['weighted', 'age']);
+  let last = null;
+  for (const c of DS_MODEL) { if (c[3] && c[3] !== last) out.add(c[0]); last = c[3]; }
+  return out;
+};
+const withBl = html => html.replace(/^<td(?: class="([^"]*)")?/, (m, c) => `<td class="${c ? c + ' ' : ''}bl"`);
 const RANKING = new Set(['adrian', 'sleeper', 'ktc', 'diff', 'avg']);
 const MODEL_SET = new Set([...MODEL_KEYS, 'weighted', 'avgAll', ...MODEL_CATS.map(c => `c_${c.key}`)]);
 const SCALED = new Set([...model.RATING_KEYS, 'avgAll', 'weighted']);
@@ -60,7 +69,8 @@ export const dsLabel = (year, key) => {
 };
 
 export function dataSource(year) {
-  const info = model.classInfo(year), { rows, weights, sort } = info, isModel = info.isModel, DS = dsFor(year);
+  const info = model.classInfo(year), { rows, weights, sort } = info, isModel = info.isModel, DS = dsFor(year), starts = groupStarts(year);
+  const sep = (k, html) => (starts.has(k) ? withBl(html) : html);
   const scales = {};
   if (isModel) for (const k of MODEL_SET) scales[k] = scale3(rows.map(r => r[k]), 5);
   else for (const k of SCALED) scales[k] = scale3(rows.map(r => r[k]));
@@ -86,7 +96,7 @@ export function dataSource(year) {
     <td class="b c m rk" colspan="5" rowspan="2">RANKINGS</td>${ratingHead}</tr>`;
   const total = isModel ? 0 : model.RATING_KEYS.reduce((a, k) => a + weights[k], 0);
   const weightEdit = (path, w, tip) => td(pct(w), 'b r edit', '', on({ value: String(Math.round(w * 1e4) / 100), commit: t => { const x = num(t.replace('%', '')); model.invalidate(); return x == null ? null : [...path, x / 100]; } }) + ` title="${esc(tip)}"`);
-  const weightRow = `<tr class="frozen"><td class="b c m fc" rowspan="2">Draft</td>${DS.slice(13).map(([k, , , cat]) => {
+  const weightRow = `<tr class="frozen"><td class="b c m fc" rowspan="2">Draft</td>${DS.slice(13).map(([k, , , cat]) => sep(k, (() => {
     if (isModel) {
       if (k.startsWith('c_')) return weightEdit(['class', year, 'catWeights', cat], info.catWeights[cat], 'Category weight: how much this whole category counts toward the overall grade (relative to the other categories)');
       if (MODEL_KEYS.includes(k)) return weightEdit(['class', year, 'weights', k], weights[k], 'Weight inside its category (relative to the other columns in the category)');
@@ -95,18 +105,18 @@ export function dataSource(year) {
     if (k === 'avgAll') return td(pct(total), 'b r');
     if (!model.RATING_KEYS.includes(k)) return td();
     return weightEdit(['class', year, 'weights', k], weights[k], 'Weight');
-  }).join('')}</tr>`;
+  })())).join('')}</tr>`;
   // Click a header to sort by it (click again to flip the direction).
   const sortable = new Set(sortables(year));
   const nameRow = `<tr class="frozen hdr">${DS.slice(1).map(([k, h]) => {
     const on_ = sort.col === k, can = sortable.has(k);
     const label = esc(h) + (on_ ? `<span class="dir">${sort.dir === 'asc' ? '▲' : '▼'}</span>` : '');
-    return td(label, `b ${FROZEN[k] || ''}${RANKING.has(k) ? ' rk' : ''}${can ? ' click' : ''}`, '', ` title="${esc((MODEL_HELP[k] || h) + (can ? ' — click to sort' : ''))}"` + (can ? on({ click: () => model.toggleSort(year, k) }) : ''));
+    return sep(k, td(label, `b ${FROZEN[k] || ''}${RANKING.has(k) ? ' rk' : ''}${can ? ' click' : ''}`, '', ` title="${esc((MODEL_HELP[k] || h) + (can ? ' — click to sort' : ''))}"` + (can ? on({ click: () => model.toggleSort(year, k) }) : '')));
   }).join('')}</tr>`;
 
   const body = rows.map(r => {
     const round = r.slot === 'UDFA' ? -1 : Number(r.slot.split('.')[0]) - 1;
-    const cells = DS.map(([k]) => {
+    const cells = DS.map(([k]) => sep(k, (() => {
       const v = r[k], fz = FROZEN[k] || '';
       switch (k) {
         case 'slot': return td(r.slot, `c ${fz}${round < 0 ? ' udfa' : ''}`, round >= 0 ? roundBg(round + 1) : '');
@@ -134,10 +144,10 @@ export function dataSource(year) {
           return td(text, `r${RANKING.has(k) ? ' rk' : ''}${ed ? ' edit' : ''}`, bg, ed);
         }
       }
-    });
+    })()));
     return `<tr${r.on ? '' : ' class="off"'}>${cells.join('')}</tr>`;
   }).join('');
-  const addRow = `<tr>${td('UDFA', 'c udfa fc')}${td('', 'fc fcm edit add', '', on({ value: '', placeholder: 'Add player…', commit: t => model.addPlayer(year, t) }))}${td('', 'fc')}${td('', 'fc')}${td('', 'fc fend')}${DS.slice(5).map(([k]) => td('', RANKING.has(k) ? 'rk' : '')).join('')}</tr>`;
+  const addRow = `<tr>${td('UDFA', 'c udfa fc')}${td('', 'fc fcm edit add', '', on({ value: '', placeholder: 'Add player…', commit: t => model.addPlayer(year, t) }))}${td('', 'fc')}${td('', 'fc')}${td('', 'fc fend')}${DS.slice(5).map(([k]) => sep(k, td('', RANKING.has(k) ? 'rk' : ''))).join('')}</tr>`;
   return table(DS.map(c => c[2]), groupRow + weightRow + nameRow, body + addRow);
 }
 
