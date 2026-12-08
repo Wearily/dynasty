@@ -11,7 +11,7 @@ async function getJson(url) {
   if (!res.ok) throw new Error(`${res.status} ${url}`);
   return res.json();
 }
-const sleeper = path => getJson(`${API}${path}`);
+export const sleeper = path => getJson(`${API}${path}`);
 const local = path => getJson(path).catch(() => null);
 
 /* ---- tiny IndexedDB key/value cache (the Sleeper player file is ~15 MB, asked for at most once a day) ---- */

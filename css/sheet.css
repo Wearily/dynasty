@@ -208,3 +208,17 @@ body { margin: 0; display: flex; flex-direction: column; background: #fff; color
 .tcard { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; }
 .tside .vv { text-align: right; font-weight: 700; white-space: nowrap; }
 .tside .vv .tv { display: block; font-weight: 400; }
+
+/* past trades */
+.thist { margin-top: 28px; border-top: 1px solid #dadce0; padding-top: 12px; }
+.thist h3 { margin: 0 0 4px; font-size: 15px; }
+.hcard { border: 1px solid #dadce0; border-radius: 8px; padding: 10px 12px; margin: 10px 0; background: #fff; }
+.hmeta { color: #5f6368; font-size: 12px; margin-bottom: 6px; }
+.hcols { display: grid; grid-template-columns: repeat(var(--n, 2), 1fr); gap: 14px; }
+.hside ul { list-style: none; margin: 4px 0; padding: 0; }
+.hside li { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-top: 1px solid #f1f3f4; }
+.hside li .tcard { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.hhead { font-size: 13px; }
+.hgrade { display: inline-block; min-width: 26px; text-align: center; font-weight: 700; border-radius: 10px; padding: 1px 7px; margin-left: 4px; color: #fff; background: #9aa0a6; }
+.hgrade.gA { background: #188038; } .hgrade.gB { background: #5f9e6e; } .hgrade.gC { background: #e8a020; } .hgrade.gD { background: #e8710a; } .hgrade.gF { background: #c5221f; }
+#hsent { text-align: center; padding: 14px; }

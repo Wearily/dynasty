@@ -2,7 +2,7 @@
 //   1. an engine (pure functions): market value of every asset, then each team's OWN valuation of a deal
 //      (lineup fit, contender/rebuilder window, crucial-player premium, roster spots, star-power curve, depth discount);
 //   2. a panel (HTML + events) with team pickers, asset lists, sliders and a verdict.
-import { state, current, ownerName, ownerOrder, loadMarket, loadStarts, upcomingClass } from './data.js';
+import { state, current, sleeper, ownerName, ownerOrder, loadMarket, loadStarts, upcomingClass } from './data.js';
 import * as model from './model.js';
 import * as store from './store.js';
 import { esc, norm } from './util.js';
@@ -150,7 +150,8 @@ export function baseValue(asset, S, ctx) {
     const k = (round - 1) * ctx.n + asset.slot, b = boardFor(ctx, S), bv = b.at(k);
     if (bv != null && S.board) { v = (1 - S.board) * v + S.board * bv; asset.proj = b.rows[k - 1]; }
   } else {
-    v = P.get(`${season}:${round}:G`) ?? ((P.get(`${season - 1}:${round}:G`) ?? 0) * 0.9);
+    const sy = asset.hist && season < y0 ? y0 : season;   // an already-used pick from a past trade is priced like this year's
+    v = P.get(`${sy}:${round}:G`) ?? ((P.get(`${sy - 1}:${round}:G`) ?? 0) * 0.9);
     if (season > y0) {   // later classes: the original owner's team strength says where the pick will probably land
       const t = (asset.weakRank - 1) / Math.max(1, ctx.n - 1);
       v *= t < 0.34 ? 1.1 : t > 0.66 ? 0.9 : 1;
@@ -306,7 +307,7 @@ const espnOf = pid => { if (PIDSRC !== state.players) { PIDSRC = state.players; 
 // One asset as a card: photo, name and position, team logo, age, role, games started and 30-day trend (or a pick and the prospect it buys).
 // The add-box list and the chosen asset in the deal both use it, so they look alike.
 function assetInfo(a, ctx) {
-  const at = settings().anyRoster ? ` · ${a.owner != null ? 'on ' + esc(ctx.teams.get(a.owner)?.name || '') : 'no roster'}` : '';
+  const at = settings().anyRoster && !a.hist ? ` · ${a.owner != null ? 'on ' + esc(ctx.teams.get(a.owner)?.name || '') : 'no roster'}` : '';
   if (a.type === 'player') {
     const started = a.starts && a.starts.healthy >= 3 ? `started ${a.starts.started}/${a.starts.healthy}` : '';
     const trend = a.trend ? `<span class="${a.trend > 0 ? 'up' : 'dn'}">${a.trend > 0 ? '▲' : '▼'}${Math.abs(Math.round(a.trend))} 30d</span>` : '';
@@ -431,7 +432,96 @@ export async function html() {
       <div class="tsides">${sideHtml('A', deal, ev, S, ctx)}${sideHtml('B', deal, ev, S, ctx)}</div>
       <div id="tresult">${verdictHtml(deal, ev, S, ctx)}${whyHtml(ev)}<div id="tsug"></div></div>
       <p class="tfoot">Values: FantasyCalc dynasty (1QB, PPR, ${ctx.n} teams)${ctx.market.devy.length ? ' + KeepTradeCut devy for prospects' : ''}. Hover an asset for its adjustments. Team valuations use the star-adjusted scale, so they differ from the raw totals.</p>
+      ${histHtml(ctx, S)}
     </div>${sliderHtml(S)}</div>`;
+}
+
+/* ================= past trades (infinite scroll) ================= */
+
+const HIST = { items: [], plan: null, done: false, busy: false, byId: null };
+const GRADES = [[0.30, 'A+'], [0.20, 'A'], [0.12, 'A-'], [0.07, 'B+'], [0.02, 'B'], [-0.02, 'B-'], [-0.07, 'C+'], [-0.12, 'C'], [-0.2, 'C-'], [-0.3, 'D']];
+const gradeOf = g => (GRADES.find(([t]) => g >= t) || [0, 'F'])[1];
+
+// Everything to fetch, newest first: one request per league and week.
+function histPlan() {
+  const plan = [];
+  for (const lg of state.leagues) {
+    const top = lg.league.status === 'complete' ? 18 : Math.max(1, lg.league.settings.leg || 1);
+    for (let w = top; w >= 1; w--) plan.push({ lg, w });
+  }
+  return plan;
+}
+async function histMore(want = 6) {
+  if (HIST.busy || HIST.done) return;
+  HIST.busy = true;
+  try {
+    HIST.plan ||= histPlan();
+    let got = 0;
+    while (got < want && HIST.plan.length) {
+      const batch = HIST.plan.splice(0, 4);
+      const rows = await Promise.all(batch.map(b => sleeper(`/league/${b.lg.id}/transactions/${b.w}`).catch(() => []).then(r => (r || []).map(t => ({ t, lg: b.lg })))));
+      const trades = rows.flat().filter(x => x.t.type === 'trade' && x.t.status === 'complete').sort((a, b) => b.t.created - a.t.created);
+      HIST.items.push(...trades); got += trades.length;
+    }
+    if (!HIST.plan.length) HIST.done = true;
+  } finally { HIST.busy = false; }
+}
+
+function histAssets(tr, rid, ctx, S) {
+  const { t, lg } = tr;
+  HIST.byId ||= new Map(state.players.map(p => [p.id, p]));
+  const player = pid => {
+    const a = ctx.pool.get(`p:${pid}`);
+    if (a) return { ...a, owner: null, hist: true };
+    const sp = HIST.byId.get(String(pid));
+    return { type: 'player', id: `p:${pid}`, pid: String(pid), name: sp?.name || `Player ${pid}`, pos: sp?.pos || '', team: sp?.team || null, age: null, rookie: false, value: 0, trend: 0, owner: null, hist: true };
+  };
+  const pick = d => ({ type: 'pick', hist: true, id: `h:${d.season}:${d.round}:${d.roster_id}`, season: Number(d.season), round: d.round, slot: 0, orig: d.roster_id, origName: ownerName(lg, d.roster_id), owner: d.owner_id, weakRank: Math.ceil(ctx.n / 2) });
+  const get = [...Object.entries(t.adds || {}).filter(([, r]) => r === rid).map(([pid]) => player(pid)), ...(t.draft_picks || []).filter(d => d.owner_id === rid).map(pick)];
+  const give = [...Object.entries(t.drops || {}).filter(([, r]) => r === rid).map(([pid]) => player(pid)), ...(t.draft_picks || []).filter(d => d.previous_owner_id === rid).map(pick)];
+  return { get, give };
+}
+
+function histCard(tr, ctx, S) {
+  const { t, lg } = tr, team = { players: [], picks: [], rosterSize: 0, window: 0 };
+  const cols = t.roster_ids.map(rid => {
+    const { get, give } = histAssets(tr, rid, ctx, S);
+    const s = side(team, get, give, S, ctx, { plain: true });
+    return { rid, get, give, s, grade: gradeOf(s.gain) };
+  });
+  if (cols.length < 2) return '';
+  const tot = cols.reduce((a, c) => a + c.s.recvTotal, 0) || 1;
+  const d = new Date(t.created);
+  const col = c => `<div class="hside">
+      <div class="hhead"><b>${esc(ownerName(lg, c.rid))}</b> gets <span class="hgrade g${c.grade[0]}" title="${pctTxt(c.s.gain)} by today's values">${c.grade}</span></div>
+      <ul>${c.get.map(a => `<li><span class="tcard">${assetInfo(a, ctx)}</span><span class="vv">${fmt(baseValue(a, S, ctx))}</span></li>`).join('') || '<li class="tsub">Nothing</li>'}</ul>
+      <div class="ttot">${fmt(c.s.recvTotal)} value in</div></div>`;
+  return `<div class="hcard"><div class="hmeta">${lg.season} · ${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</div>
+    <div class="hcols" style="--n:${cols.length}">${cols.map(col).join('')}</div>
+    <div class="tfair">${cols.map((c, i) => `<span class="${i ? 'r' : ''}" style="flex:${c.s.recvTotal / tot}">${esc(ownerName(lg, c.rid))} ${fmt(c.s.recvTotal)}</span>`).join('')}</div></div>`;
+}
+
+function histHtml(ctx, S) {
+  return `<section class="thist"><h3>Past trades</h3><p class="tsub">Graded against today's market values with team context off, so it shows who won on value, not who needed what at the time. Players who left the league count as zero.</p>
+    <div id="hlist">${HIST.items.map(tr => histCard(tr, ctx, S)).join('')}</div>
+    <div id="hsent" class="tsub">${HIST.done ? (HIST.items.length ? 'That is every trade.' : 'No trades yet.') : 'Loading more…'}</div></section>`;
+}
+
+let HOBS = null;
+function histMount(root) {
+  HOBS?.disconnect();
+  const sent = root.querySelector('#hsent');
+  if (!sent || HIST.done) return;
+  const more = async () => {
+    await histMore();
+    if (!root.contains(sent)) return;
+    const S = settings();
+    root.querySelector('#hlist').insertAdjacentHTML('beforeend', HIST.items.slice(root.querySelectorAll('#hlist .hcard').length).map(tr => histCard(tr, CTX, S)).join(''));
+    if (HIST.done) { sent.textContent = HIST.items.length ? 'That is every trade.' : 'No trades yet.'; HOBS?.disconnect(); }
+    else { HOBS.unobserve(sent); HOBS.observe(sent); }
+  };
+  HOBS = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) more(); }, { root, rootMargin: '400px' });
+  HOBS.observe(sent);
 }
 
 const MOUNTED = new WeakSet();
@@ -446,6 +536,7 @@ export function mount(root) {
     else if (ev?.accept != null && ev.accept < 0.6) root.querySelector('#tsug').innerHTML = `<p class="tsub">No package of up to 3 of ${esc(ev.sendTeam.name)}'s assets gets this to a realistic yes. Try asking for less or lowering the win margin.</p>`;
   };
   renderResult();
+  histMount(root);
   if (MOUNTED.has(root)) return;   // listeners are delegated on the sheet and live across re-renders
   MOUNTED.add(root);
   const upd = fn => { const d = getDeal(); fn(d); saveDeal(d); rerender(); };
