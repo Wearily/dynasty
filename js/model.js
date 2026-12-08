@@ -408,21 +408,31 @@ export async function prepareGrades(year, kind) {
 
 /* ================= Mock + Real Results ================= */
 
-export function mockList(year) {
+const mockAll = year => {
   const seeded = state.seed.mocks[year] || [];
   const base = seeded.length ? seeded : [{ name: 'Mock 1', picks: [], description: '' }];
   const extra = Number(store.get(['mockExtra', year], 0)) || 0;
-  return [...base, ...Array.from({ length: extra }, (_, i) => ({ name: `Mock ${base.length + i + 1}`, picks: [], description: '' }))];
-}
-// The + button: another empty mock draft (Mock 2, 3, 4...). Returns its index.
+  return [...base, ...Array.from({ length: extra }, (_, i) => ({ name: `Mock ${base.length + i + 1}`, picks: [], description: '' }))]
+    .map((m, idx) => ({ ...m, idx, name: store.get(['mockNames', year, idx]) || m.name, deleted: !!store.get(['mockDeleted', year, idx]) }));
+};
+// Live mock drafts (deleted ones hidden); each keeps its original idx so saved picks stay attached.
+export const mockList = year => mockAll(year).filter(m => !m.deleted);
+// The + button: another empty mock draft (Mock 2, 3, 4...). Returns its idx.
 export function addMock(year) {
   store.set(['mockExtra', year], (Number(store.get(['mockExtra', year], 0)) || 0) + 1);
-  return mockList(year).length - 1;
+  return mockAll(year).length - 1;
+}
+export const renameMock = (year, idx, name) => { if (name.trim()) store.set(['mockNames', year, idx], name.trim()); };
+export function deleteMock(year, idx) {
+  if (mockList(year).length < 2) return false;
+  store.set(['mockDeleted', year, idx], true);
+  store.set(['mock', year, idx], undefined);
+  return true;
 }
 
 export function board(year, kind, idx = 0) {
   const order = draftOrder(year), cls = classInfo(year), ctx = gradeCtx.get(Number(year)) || {};
-  const seedMock = kind === 'mock' ? mockList(year)[idx] : { picks: [], description: '' };
+  const seedMock = kind === 'mock' ? mockAll(year)[idx] : { picks: [], description: '' };
   const seedByPick = new Map((seedMock.picks || []).map(p => [p.pick, p]));
   const path = kind === 'mock' ? ['mock', year, idx] : ['results', year];
   const taken = new Set();

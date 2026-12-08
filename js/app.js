@@ -22,9 +22,9 @@ function buildTabs() {
   list.push({ id: 'order', label: `${yy(y)} Draft Order`, render: () => views.draftOrderView(y) });
   list.push({ id: 'pred', label: `${season}-${String(season + 1).slice(3)} Predictions`, render: () => views.predictionsView(season), tall: true });
   // Mock drafts sit at the right end, followed by a + that starts a new one.
-  model.mockList(y).forEach((m, i) => list.push({ id: i ? `mock${i + 1}` : 'mock', label: `${yy(y)} ${m.name}`, render: () => views.board(y, 'mock', i) }));
+  model.mockList(y).forEach(m => list.push({ id: m.idx ? `mock${m.idx + 1}` : 'mock', mock: m.idx, name: m.name, label: `${yy(y)} ${m.name}`, render: () => views.board(y, 'mock', m.idx) }));
   tabs = list;
-  tabsEl.innerHTML = tabs.map(t => `<a href="#${season}/${t.id}" data-tab="${t.id}">${esc(t.label)}</a>`).join('')
+  tabsEl.innerHTML = tabs.map(t => `<a href="#${season}/${t.id}" data-tab="${t.id}"${t.mock != null ? ` data-mock="${t.mock}"` : ''}>${esc(t.label)}</a>`).join('')
     + '<button type="button" class="plus" title="New mock draft" aria-label="New mock draft">+</button>';
   $('season').innerHTML = seasons().map(s => `<option value="${s}"${s === season ? ' selected' : ''}>${span(s)}</option>`).join('');
 }
@@ -96,6 +96,42 @@ tabsEl.addEventListener('click', e => {
   buildTabs();
   location.hash = `${season}/${i ? `mock${i + 1}` : 'mock'}`;
 });
+// Like Google Sheets: right-click a mock tab (or double-click it) to rename or delete it.
+function renameTab(a) {
+  const idx = Number(a.dataset.mock), t = tabs.find(x => x.mock === idx);
+  const input = document.createElement('input');
+  input.className = 'tabedit'; input.value = t.name; input.style.width = Math.max(a.offsetWidth - 20, 90) + 'px';
+  a.textContent = ''; a.append(input); input.focus(); input.select();
+  let done = false;
+  const finish = ok => { if (done) return; done = true; if (ok) model.renameMock(season + 1, idx, input.value); buildTabs(); render({ keepScroll: true }); };
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') finish(true); else if (e.key === 'Escape') finish(false); });
+  input.addEventListener('blur', () => finish(true));
+  input.addEventListener('click', e => e.preventDefault());
+}
+function deleteTab(a) {
+  const idx = Number(a.dataset.mock), t = tabs.find(x => x.mock === idx);
+  if (!confirm(`Delete "${t.name}"? Its picks will be lost.`)) return;
+  if (!model.deleteMock(season + 1, idx)) return;
+  const wasActive = active === t.id;
+  buildTabs();
+  if (wasActive) location.hash = `${season}/${tabs.find(x => x.mock != null)?.id || 'data'}`; else render({ keepScroll: true });
+}
+tabsEl.addEventListener('contextmenu', e => {
+  const a = e.target.closest('a[data-mock]');
+  if (!a) return;
+  e.preventDefault();
+  closeMenu();
+  const only = model.mockList(season + 1).length < 2;
+  const items = [{ label: 'Rename', pick: () => renameTab(a) }, { label: only ? 'Delete (keep at least one mock)' : 'Delete', pick: () => { if (!only) deleteTab(a); } }];
+  menuEl = document.createElement('div');
+  menuEl.id = 'dropdown';
+  menuEl.innerHTML = items.map((it, i) => `<div class="opt" data-i="${i}">${esc(it.label)}</div>`).join('');
+  document.body.append(menuEl);
+  menuEl.style.left = Math.min(e.clientX, innerWidth - menuEl.offsetWidth - 4) + 'px';
+  menuEl.style.top = Math.max(4, e.clientY - menuEl.offsetHeight) + 'px';
+  menuEl.addEventListener('click', ev => { const o = ev.target.closest('.opt'); if (!o) return; closeMenu(); setTimeout(items[Number(o.dataset.i)].pick, 0); });
+});
+tabsEl.addEventListener('dblclick', e => { const a = e.target.closest('a[data-mock]'); if (a) { e.preventDefault(); renameTab(a); } });
 $('faces').checked = ui.faces;
 $('faces').addEventListener('change', e => { setFaces(e.target.checked); render({ keepScroll: true }); });
 // "My team": picks the fantasy team whose roster drives the optional positional-need score.
