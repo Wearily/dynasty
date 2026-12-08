@@ -446,7 +446,10 @@ export function board(year, kind, idx = 0) {
   const seedByPick = new Map((seedMock.picks || []).map(p => [p.pick, p]));
   const path = kind === 'mock' ? ['mock', year, idx] : ['results', year];
   const taken = new Set();
-  const rows = order.picks.map(p => {
+  // A forfeited slot is skipped on a mock (the real draft page keeps it: the league fills it with a throwaway pick).
+  // Labels stay (1.05 is still 1.05), but the overall pick number closes up for grading.
+  const live = kind === 'mock' ? order.picks.filter(p => !isForfeited(year, p.label)).map((p, i) => ({ ...p, pickNo: i + 1 })) : order.picks;
+  const rows = live.map(p => {
     let name = '', meta = null;
     if (kind === 'mock') name = store.get([...path, 'picks', p.label], seedByPick.get(p.label)?.player) || '';
     else if (p.pick) { meta = p.pick.metadata || {}; name = `${meta.first_name || ''} ${meta.last_name || ''}`.trim(); }
