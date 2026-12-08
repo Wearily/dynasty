@@ -1,5 +1,5 @@
 {
-  "note": "Hand-picked 2027 draft prospects. Never touched by the build scripts; ids and classes verified against ESPN's 2026 college rosters.",
+  "note": "Hand-picked 2027 draft prospects (incl. every QB/RB/WR/TE on PFF's Thanksgiving big board). Never touched by the build scripts; ids verified against ESPN.",
   "players": [
     {
       "name": "Julian Sayin",
@@ -30,6 +30,222 @@
       "pos": "WR",
       "college": "Colorado",
       "espnId": "4871048"
+    },
+    {
+      "name": "Omarion Miller",
+      "pos": "WR",
+      "college": "Arizona State",
+      "espnId": "4870850"
+    },
+    {
+      "name": "Jaden Platt",
+      "pos": "TE",
+      "college": "Arkansas",
+      "espnId": "4899360"
+    },
+    {
+      "name": "Ian Strong",
+      "pos": "WR",
+      "college": "California",
+      "espnId": "5075390"
+    },
+    {
+      "name": "Nico Iamaleava",
+      "pos": "QB",
+      "college": "UCLA",
+      "espnId": "4870799"
+    },
+    {
+      "name": "Lawson Luckie",
+      "pos": "TE",
+      "college": "Georgia",
+      "espnId": "4870874"
+    },
+    {
+      "name": "Chris Corbo",
+      "pos": "TE",
+      "college": "Georgia Tech",
+      "espnId": "5085509"
+    },
+    {
+      "name": "Keyjuan Brown",
+      "pos": "RB",
+      "college": "Louisville",
+      "espnId": "4923046"
+    },
+    {
+      "name": "Brody Foley",
+      "pos": "TE",
+      "college": "Louisville",
+      "espnId": "4819226"
+    },
+    {
+      "name": "Josh Hoover",
+      "pos": "QB",
+      "college": "Indiana",
+      "espnId": "4685401"
+    },
+    {
+      "name": "Turbo Richard",
+      "pos": "RB",
+      "college": "Indiana",
+      "espnId": "5146724"
+    },
+    {
+      "name": "Drake Lindsey",
+      "pos": "QB",
+      "college": "Minnesota",
+      "espnId": "5144959"
+    },
+    {
+      "name": "Trell Harris",
+      "pos": "WR",
+      "college": "Oklahoma",
+      "espnId": "4912130"
+    },
+    {
+      "name": "John Mateer",
+      "pos": "QB",
+      "college": "Oklahoma",
+      "espnId": "4915980"
+    },
+    {
+      "name": "T.J. Moore",
+      "pos": "WR",
+      "college": "Clemson",
+      "espnId": "5218753"
+    },
+    {
+      "name": "Gabe Burkle",
+      "pos": "TE",
+      "college": "Penn State",
+      "espnId": "4869519"
+    },
+    {
+      "name": "Mario Craver",
+      "pos": "WR",
+      "college": "Texas A&M",
+      "espnId": "5079345"
+    },
+    {
+      "name": "Isaiah Horton",
+      "pos": "WR",
+      "college": "Texas A&M",
+      "espnId": "4685383"
+    },
+    {
+      "name": "Raleek Brown",
+      "pos": "RB",
+      "college": "Texas",
+      "espnId": "4685268"
+    },
+    {
+      "name": "Hollywood Smothers",
+      "pos": "RB",
+      "college": "Texas",
+      "espnId": "4871053"
+    },
+    {
+      "name": "Louis Brown IV",
+      "pos": "WR",
+      "college": "Baylor",
+      "espnId": "4896389"
+    },
+    {
+      "name": "Jeremiah McClellan",
+      "pos": "WR",
+      "college": "Oregon",
+      "espnId": "5079519"
+    },
+    {
+      "name": "Evan Stewart",
+      "pos": "WR",
+      "college": "Oregon",
+      "espnId": "4685565"
+    },
+    {
+      "name": "Jaden Craig",
+      "pos": "QB",
+      "college": "TCU",
+      "espnId": "5083569"
+    },
+    {
+      "name": "Nyck Harbor",
+      "pos": "WR",
+      "college": "South Carolina",
+      "espnId": "4870745"
+    },
+    {
+      "name": "Thomas Castellanos",
+      "pos": "QB",
+      "college": "Texas Tech",
+      "espnId": "4773919"
+    },
+    {
+      "name": "Pat McQuaide",
+      "pos": "QB",
+      "college": "Villanova",
+      "espnId": "4875733"
+    },
+    {
+      "name": "J'Koby Williams",
+      "pos": "RB",
+      "college": "Texas Tech",
+      "espnId": "5086393"
+    },
+    {
+      "name": "Antwan Raymond",
+      "pos": "RB",
+      "college": "Rutgers",
+      "espnId": "5209945"
+    },
+    {
+      "name": "Griffin Wilde",
+      "pos": "WR",
+      "college": "Northwestern",
+      "espnId": "5154734"
+    },
+    {
+      "name": "Conner Weigman",
+      "pos": "QB",
+      "college": "Houston",
+      "espnId": "4685574"
+    },
+    {
+      "name": "Gunner Stockton",
+      "pos": "QB",
+      "college": "Georgia",
+      "espnId": "4685578"
+    },
+    {
+      "name": "Eric Singleton Jr.",
+      "pos": "WR",
+      "college": "Auburn",
+      "espnId": "5095360"
+    },
+    {
+      "name": "Dylan Wade",
+      "pos": "TE",
+      "college": "UCF",
+      "espnId": "4922996"
+    },
+    {
+      "name": "Lynn Wyche-El",
+      "pos": "WR",
+      "college": "Youngstown State",
+      "espnId": "5406177"
+    },
+    {
+      "name": "Marquis Willis",
+      "pos": "WR",
+      "college": "Tarleton State",
+      "espnId": "5302041"
+    },
+    {
+      "name": "Ahmad Hardy",
+      "pos": "RB",
+      "college": "Missouri",
+      "espnId": "5197065"
     }
   ]
 }
