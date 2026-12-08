@@ -1,4 +1,4 @@
-// Builds data/candidates-<year>.json: the pool of producing college juniors and seniors (found by crawling every FBS roster,
+// Builds data/candidates-<year>.json: the pool of producing college juniors and seniors (found by crawling every FBS and FCS roster,
 // ranked by this season's PPR points per game). Many of them won't declare, so none is added to the class automatically:
 // they are only offered as autocomplete suggestions in the Data Source's add-player row, and get their college stats built
 // (build-prospects.mjs) so a player you add has his numbers straight away.
@@ -7,7 +7,7 @@ import { writeFile } from 'node:fs/promises';
 
 const CORE = 'https://sports.core.api.espn.com/v2/sports/football/leagues/college-football';
 const SITE = 'https://site.api.espn.com/apis/site/v2/sports/football/college-football';
-const QUOTA = { QB: 40, RB: 45, WR: 60, TE: 30 };
+const QUOTA = { QB: 60, RB: 80, WR: 110, TE: 50 };   // per position, best fantasy points per game first
 const get = async url => {
   for (let i = 0; i < 3; i++) {
     try { const r = await fetch(url.replace(/^http:/, 'https:')); if (r.status === 404) return null; if (r.ok) return await r.json(); } catch {}
@@ -23,8 +23,12 @@ const pts = r => stat(r, 'passing', 'passingYards') / 25 + stat(r, 'passing', 'p
 
 async function build(year) {
   const season = year - 1;
-  const groups = await get(`${CORE}/seasons/${season}/types/2/groups/80/teams?limit=200`);
-  const teamIds = (groups?.items || []).map(i => /teams\/(\d+)/.exec(i.$ref)?.[1]).filter(Boolean);
+  // FBS (group 80) and FCS (group 81): small-school players get drafted too.
+  const teamIds = [];
+  for (const group of [80, 81]) {
+    const groups = await get(`${CORE}/seasons/${season}/types/2/groups/${group}/teams?limit=200`);
+    teamIds.push(...(groups?.items || []).map(i => /teams\/(\d+)/.exec(i.$ref)?.[1]).filter(Boolean));
+  }
   const cands = [];
   await pool(teamIds, 8, async id => {
     const r = await get(`${SITE}/teams/${id}/roster`);
@@ -36,7 +40,7 @@ async function build(year) {
       cands.push({ espnId: String(a.id), name: a.displayName || a.fullName, pos, college: school, collegeTeam: id, exp: a.experience.years });
     }
   });
-  console.log(`${year}: ${cands.length} eligible skill players on ${teamIds.length} FBS rosters`);
+  console.log(`${year}: ${cands.length} eligible skill players on ${teamIds.length} FBS/FCS rosters`);
   const scored = (await pool(cands, 25, async c => {
     const res = await get(`${CORE}/seasons/${season}/types/2/athletes/${c.espnId}/statistics/0`);
     const gp = stat(res, 'general', 'gamesPlayed');
