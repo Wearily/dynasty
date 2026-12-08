@@ -12,10 +12,9 @@ import { esc, norm } from './util.js';
 export const SETTINGS = [
   // key, label, min, max, step, default, help, group
   ['margin', 'Win margin they need', 0, 0.3, 0.01, 0.05, 'How far ahead (by their own valuation) the receiving team must come out to say yes. Raise it for a pickier partner.', 'Deal'],
-  ['veto', 'Veto-risk gap', 0.1, 0.6, 0.01, 0.25, 'Rule 8: a trade that heavily favours one side can be vetoed by the commissioner. Flags a deal when the raw market gap is bigger than this.', 'Deal'],
   ['maxGap', 'Most extra bodies', 1, 6, 1, 3, 'A team that would receive this many more players than it sends (4-for-1 is a gap of 3) is told it is not a realistic offer, however the values add up.', 'Deal'],
-  ['star', 'Star premium', 1, 2, 0.05, 1.35, 'How steeply value rises for the very best assets. Higher = one star is worth much more than several good players.', 'Deal'],
-  ['decay', 'Depth discount', 0.5, 1, 0.01, 0.85, 'Each extra piece on a side counts for less than the one before (1 = no discount).', 'Deal'],
+  ['star', 'Star premium', 1, 2, 0.05, 1.25, 'How steeply value rises for the very best assets. Higher = one star is worth much more than several good players.', 'Deal'],
+  ['decay', 'Depth discount', 0.5, 1, 0.01, 0.9, 'Each extra piece on a side counts for less than the one before (1 = no discount). Picks count as half a piece because they take no roster spot.', 'Deal'],
   ['spotTax', 'Roster-spot cost', 0, 2, 0.1, 1, 'How much it costs a team to cut someone to fit incoming players.', 'Deal'],
   ['need', 'Lineup fit', 0, 2, 0.05, 1, 'How much a player is worth less to a team where he would not start (needs your 1QB / 2RB / 2WR / 3 FLEX / 1TE lineup).', 'Team context'],
   ['window', 'Contender vs rebuilder', 0, 2, 0.05, 1, 'Contenders pay more for proven players and less for picks and youth. Rebuilders the reverse.', 'Team context'],
@@ -154,7 +153,7 @@ export function baseValue(asset, S, ctx) {
 
 /* ================= a team's own view of a deal ================= */
 
-const eff = (v, S) => 10000 * Math.pow(Math.max(0, v) / 10000, S.star);
+const eff = (v, S) => 5000 * Math.pow(Math.max(0, v) / 5000, S.star);
 const fitW = (pos, rank, slots) => {
   if (pos === 'QB') return rank === 1 ? 1 : rank === 2 ? 0.45 : 0.2;
   if (pos === 'TE') return rank === 1 ? 1 : rank === 2 ? 0.7 : rank === 3 ? 0.35 : 0.2;
@@ -197,18 +196,18 @@ export function side(team, inc, out, S, ctx, { receiver = false, plain = false }
       let crucial = 0, why = '';
       if (a.pos === 'QB' && !peers.length) { crucial = 1; why = 'their only QB'; }
       else if (rankAmong <= Math.ceil(ctx.slots[a.pos])) {
-        const rep = peers[Math.floor(ctx.slots[a.pos]) - (a.pos === 'QB' ? 1 : 0)] ?? peers[peers.length - 1] ?? 0;
+        const rep = peers[Math.max(0, Math.floor(ctx.slots[a.pos]) - 1)] ?? 0;   // who steps into his lineup spot
         const gap = clamp((baseValue(a, S, ctx) - rep) / Math.max(1, baseValue(a, S, ctx)), 0, 1);
         const share = a.starts && a.starts.healthy >= 3 ? a.starts.started / a.starts.healthy : 0.5;
         crucial = 0.55 * gap + 0.45 * share;
         why = `starts ${a.starts && a.starts.healthy >= 3 ? `${a.starts.started} of ${a.starts.healthy} healthy weeks` : 'for them'}, ${Math.round(gap * 100)}% better than the next man`;
       }
-      if (crucial > 0.05) { const prem = 0.4 * S.crucial * crucial; v *= 1 + prem; n.push(`crucial to them (${why}): +${Math.round(prem * 100)}%`); }
+      if (crucial > 0.05) { const prem = 0.25 * S.crucial * crucial; v *= 1 + prem; n.push(`crucial to them (${why}): +${Math.round(prem * 100)}%`); }
     }
     notes.set(a.id, n);
     return { a, v, n };
   });
-  const weigh = list => list.map(x => ({ ...x, e: eff(x.v, S) })).sort((x, y) => y.e - x.e).map((x, i) => ({ ...x, w: Math.pow(S.decay, i), c: x.e * Math.pow(S.decay, i) }));
+  const weigh = list => { let step = 0; return list.map(x => ({ ...x, e: eff(x.v, S) })).sort((x, y) => y.e - x.e).map(x => { const w = Math.pow(S.decay, step); step += x.a.type === 'pick' ? 0.5 : 1; return { ...x, w, c: x.e * w }; }); };
   const R = weigh(recv), O = weigh(sent);
   const inN = inc.filter(a => a.type === 'player').length, outN = out.filter(a => a.type === 'player').length;
   const drops = use ? Math.max(0, inN - outN - (ctx.maxRoster - team.rosterSize)) : 0;
@@ -216,7 +215,8 @@ export function side(team, inc, out, S, ctx, { receiver = false, plain = false }
   const dropCost = dropped.reduce((a, k) => a + eff(k.v, S), 0) * S.spotTax;
   const recvTotal = R.reduce((a, x) => a + x.c, 0), sentTotal = O.reduce((a, x) => a + x.c, 0);
   const gain = (recvTotal - dropCost - sentTotal) / Math.max(sentTotal, 800);
-  return { R, O, recvTotal, sentTotal, dropCost, dropped: dropped.map(k => k.p), drops, gain, extra: inN - outN };
+  const depthLoss = R.reduce((a, x) => a + x.e - x.c, 0);
+  return { R, O, depthLoss, recvTotal, sentTotal, dropCost, dropped: dropped.map(k => k.p), drops, gain, extra: inN - outN };
 }
 
 export function evaluate(deal, S, ctx) {
@@ -239,20 +239,28 @@ export function lookup(id, ctx) {
   return null;
 }
 
-// Smallest single addition from the sender's side that gets the receiver to a yes.
+// Packages the sender could add to get the receiver to a yes: the cheapest one, two or three assets (by raw market cost)
+// that make it a realistic deal for the receiver and don't leave the sender badly short.
 export function suggestions(deal, S, ctx) {
   const ev = evaluate(deal, S, ctx);
   if (!ev || ev.accept == null || ev.accept >= 0.6) return [];
-  const sender = ev.sendTeam, key = ev.sendTeam.id === deal.a ? 'A' : 'B';
+  const sender = ev.sendTeam, key = sender.id === deal.a ? 'A' : 'B';
   const taken = new Set([...deal.A, ...deal.B]);
-  const out = [];
-  for (const c of [...sender.players, ...sender.picks]) {
-    if (taken.has(c.id) || baseValue(c, S, ctx) < 250) continue;
-    const next = { ...deal, [key]: [...deal[key], c.id] };
-    const e = evaluate(next, S, ctx);
-    if (e.accept >= 0.6 && !e.blocked) out.push({ asset: c, accept: e.accept, cost: baseValue(c, S, ctx), senderGain: e.send.gain });
+  const pool = [...sender.players, ...sender.picks].filter(c => !taken.has(c.id)).map(c => ({ c, v: baseValue(c, S, ctx) })).filter(x => x.v >= 250).sort((x, y) => y.v - x.v).slice(0, 22);
+  const found = [];
+  const test = combo => {
+    if (found.some(f => f.ids.every(i => combo.some(x => x.c.id === i)))) return;   // a smaller package already works
+    const e = evaluate({ ...deal, [key]: [...deal[key], ...combo.map(x => x.c.id)] }, S, ctx);
+    if (e.accept >= 0.6 && !e.blocked && e.send.gain > -0.45) found.push({ ids: combo.map(x => x.c.id), assets: combo.map(x => x.c), accept: e.accept, cost: combo.reduce((a, x) => a + x.v, 0), senderGain: e.send.gain });
+  };
+  for (let n = 1; n <= 3 && found.length < 4; n++) {
+    const go = (start, combo) => {
+      if (combo.length === n) return test(combo);
+      for (let i = start; i < pool.length; i++) go(i + 1, [...combo, pool[i]]);
+    };
+    go(0, []);
   }
-  return out.sort((a, b) => a.cost - b.cost).slice(0, 3);
+  return found.sort((a, b) => a.cost - b.cost).slice(0, 4);
 }
 
 /* ================= panel ================= */
@@ -316,7 +324,6 @@ function verdictHtml(deal, ev, S, ctx) {
   const warn = [];
   if (ev.blocked) warn.push(`${esc(ev.blockedTeam.name)} would take on ${ev.blockedTeam.id === deal.a ? ev.sa.extra : ev.sb.extra} more players than it sends. Nobody has roster room for that, so the values don't matter: consolidate into fewer, better pieces.`);
   for (const s of [ev.sa, ev.sb]) if (s.drops && !ev.blocked) warn.push(`${esc((s === ev.sa ? ev.A : ev.B).name)} would have to cut ${esc(s.dropped.map(p => p.name).join(', '))} to make room.`);
-  if (fair > S.veto) warn.push(`Veto risk: ${esc(mA > mB ? ev.A.name : ev.B.name)} sends ${(fair * 100).toFixed(0)}% more raw value. League rule 8 lets the commissioner veto a trade that heavily favours one side.`);
   for (const [who, ids] of [[ev.A, deal.A], [ev.B, deal.B]]) for (const i of ids) { const a = lookup(i, ctx); if (a?.type === 'pick' && a.round === 1 && a.season > ctx.y0 && a.orig === who.id) warn.push(`${esc(who.name)} is trading its own ${a.season} 1st: rule 10.e needs a deposit of ⅛ of that season's buy-in before approval (once buy-ins start).`); }
   if (ev.send.gain < -0.12) warn.push(`${esc(ev.sendTeam.name)} gives up more than it gets by its own valuation (${pctTxt(ev.send.gain)}).`);
   return `<div class="tverd ${lvl}">
@@ -326,8 +333,21 @@ function verdictHtml(deal, ev, S, ctx) {
     <div class="tfair"><span style="flex:${mA / tot}">${esc(ev.A.name)} ${fmt(mA)}</span><span class="r" style="flex:${mB / tot}">${esc(ev.B.name)} ${fmt(mB)}</span></div>
     <p class="tsub">Raw market: ${fair < 0.06 ? 'even' : `${esc(mA > mB ? ev.A.name : ev.B.name)} sends ${(fair * 100).toFixed(0)}% more`}</p>
     <ul class="tlines">${line(ev.sendTeam, ev.send, false)}${line(ev.recvTeam, ev.recv, true)}</ul>
+    ${reasonHtml(ev, pc)}
     ${warn.map(w => `<p class="twarn">${w}</p>`).join('')}
   </div>`;
+}
+
+// The receiver's main reasons for hesitating, in plain words.
+function reasonHtml(ev, pc) {
+  if (pc >= 70) return '';
+  const r = ev.recv, out = [];
+  const crucial = r.O.filter(x => x.n.some(t => t.startsWith('crucial')));
+  for (const x of crucial) out.push(`${esc(x.a.name)} is crucial to ${esc(ev.recvTeam.name)} (${esc(x.n.find(t => t.startsWith('crucial')).replace(/^crucial to them \((.*)\): (.*)$/, '$1; $2 on his price'))})`);
+  if (r.R.length > 1 && r.depthLoss > 0.05 * (r.recvTotal + r.depthLoss)) out.push(`${r.R.length} incoming pieces are discounted by ${fmt(r.depthLoss)} in total: each extra piece counts for less than the one before`);
+  const bench = r.R.filter(x => x.n.some(t => /bench|fit/.test(t)));
+  if (bench.length) out.push(`${bench.map(x => esc(x.a.name)).join(', ')} wouldn't start for ${esc(ev.recvTeam.name)}`);
+  return out.length ? `<p class="tsub"><b>Why ${esc(ev.recvTeam.name)} hesitates:</b> ${out.join('; ')}.</p>` : '';
 }
 
 function whyHtml(ev) {
@@ -371,7 +391,8 @@ export function mount(root) {
     root.querySelector('#tresult').innerHTML = verdictHtml(deal, ev, S, CTX) + whyHtml(ev) + '<div id="tsug"></div>';
     root.querySelectorAll('.tside').forEach(el => { const k = el.dataset.key; el.querySelector('.ttot').textContent = `${fmt(deal[k].map(i => lookup(i, CTX)).filter(Boolean).reduce((a, x) => a + baseValue(x, S, CTX), 0))} market value`; });
     const sug = suggestions(deal, S, CTX);
-    if (sug.length) root.querySelector('#tsug').innerHTML = `<p class="tsub">To get a yes, ${esc(ev.sendTeam.name)} could add:</p><div class="tsugs">${sug.map(s => `<button data-sug="${s.asset.id}">+ ${assetLabel(s.asset, S, CTX)} <span class="tp">${Math.round(s.accept * 100)}% yes · leaves ${esc(ev.sendTeam.name)} at ${pctTxt(s.senderGain)}</span></button>`).join('')}</div>`;
+    if (sug.length) root.querySelector('#tsug').innerHTML = `<p class="tsub">To get a yes, ${esc(ev.sendTeam.name)} could add (cheapest first):</p><div class="tsugs">${sug.map(s => `<button data-sug="${s.ids.join(',')}">+ ${s.assets.map(a => assetLabel(a, S, CTX)).join(' &amp; ')} <span class="tp">${Math.round(s.accept * 100)}% yes · ${fmt(s.cost)} market · leaves ${esc(ev.sendTeam.name)} at ${pctTxt(s.senderGain)}</span></button>`).join('')}</div>`;
+    else if (ev?.accept != null && ev.accept < 0.6) root.querySelector('#tsug').innerHTML = `<p class="tsub">No package of up to 3 of ${esc(ev.sendTeam.name)}'s assets gets this to a realistic yes. Try asking for less or lowering the win margin.</p>`;
   };
   renderResult();
   if (MOUNTED.has(root)) return;   // listeners are delegated on the sheet and live across re-renders
@@ -398,7 +419,7 @@ export function mount(root) {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.rm) upd(d => { d.A = d.A.filter(i => i !== b.dataset.rm); d.B = d.B.filter(i => i !== b.dataset.rm); });
-    else if (b.dataset.sug) upd(d => { const ev = evaluate(d, settings(), CTX); d[ev.sendTeam.id === d.a ? 'A' : 'B'].push(b.dataset.sug); });
+    else if (b.dataset.sug) upd(d => { const ev = evaluate(d, settings(), CTX); d[ev.sendTeam.id === d.a ? 'A' : 'B'].push(...b.dataset.sug.split(',')); });
     else if ('swap' in b.dataset) upd(d => { [d.a, d.b] = [d.b, d.a]; [d.A, d.B] = [d.B, d.A]; d.sender = d.sender === 'A' ? 'B' : 'A'; });
     else if ('clear' in b.dataset) upd(d => { d.A = []; d.B = []; });
     else if ('reset' in b.dataset) { store.set(['trade', 'settings'], undefined); BOARD = null; rerender(); }
