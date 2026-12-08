@@ -290,29 +290,33 @@ const teamLogo = t => (t ? `https://a.espncdn.com/i/teamlogos/nfl/500/${(LOGO[t]
 const POS_CLR = { QB: '#fce8e6;color:#a50e0e', RB: '#e6f4ea;color:#137333', WR: '#e8f0fe;color:#1967d2', TE: '#fef7e0;color:#b06000' };
 const imgHide = ' onerror="this.style.visibility=\'hidden\'"';
 
+let PID = null, PIDSRC = null;
+const espnOf = pid => { if (PIDSRC !== state.players) { PIDSRC = state.players; PID = new Map(state.players.map(p => [p.id, p.espnId])); } return PID.get(pid) || ''; };
+// One asset as a card: photo, name and position, team logo, age, role, games started and 30-day trend (or a pick and the prospect it buys).
+// The add-box list and the chosen asset in the deal both use it, so they look alike.
+function assetInfo(a, ctx) {
+  if (a.type === 'player') {
+    const started = a.starts && a.starts.healthy >= 3 ? `started ${a.starts.started}/${a.starts.healthy}` : '';
+    const trend = a.trend ? `<span class="${a.trend > 0 ? 'up' : 'dn'}">${a.trend > 0 ? '▲' : '▼'}${Math.abs(Math.round(a.trend))} 30d</span>` : '';
+    return `<img class="tph" loading="lazy" alt=""${imgHide} src="https://a.espncdn.com/i/headshots/nfl/players/full/${espnOf(a.pid)}.png">
+      <span class="tinfo"><span class="tn">${esc(a.name)} <span class="tpos" style="background:${POS_CLR[a.pos] || '#eee'}">${a.pos}</span></span>
+      <span class="ts">${a.team ? `<img class="tlg" alt=""${imgHide} src="${teamLogo(a.team)}">${esc(a.team)}` : 'Free agent'}${a.age ? ` · ${a.age.toFixed(0)} yrs` : ''}${a.rookie ? ' · rookie' : ''}${started ? ` · ${started}` : ''} ${trend}</span></span>`;
+  }
+  const label = a.season === ctx.y0 && a.slot ? `${a.round}.${String(a.slot).padStart(2, '0')}` : ord(a.round);
+  return `<span class="tph tpk">${label}</span>
+    <span class="tinfo"><span class="tn">${a.season} ${a.season === ctx.y0 && a.slot ? label : ord(a.round) + ' round'}</span>
+    <span class="ts">${a.orig !== a.owner ? `via ${esc(a.origName)}` : 'own pick'}${a.proj ? ` · board: ${esc(a.proj.name)} <span class="tpos" style="background:${POS_CLR[a.proj.pos] || '#eee'}">${a.proj.pos}</span>` : ''}</span></span>`;
+}
+
 // Everything a team could still put in the deal, with the numbers to choose by.
 function comboItems(team, deal, S, ctx) {
   const used = new Set([...deal.A, ...deal.B]);
-  const byId = new Map(state.players.map(p => [p.id, p]));
   const items = [];
-  for (const a of team.players) {
-    if (used.has(a.id)) continue;
-    const v = baseValue(a, S, ctx), sp = byId.get(a.pid);
-    const started = a.starts && a.starts.healthy >= 3 ? `started ${a.starts.started}/${a.starts.healthy}` : '';
-    const trend = a.trend ? `<span class="${a.trend > 0 ? 'up' : 'dn'}">${a.trend > 0 ? '▲' : '▼'}${Math.abs(Math.round(a.trend))} 30d</span>` : '';
-    items.push({ id: a.id, group: 'Players', value: v, text: `${a.name} ${a.pos} ${a.team || ''}`.toLowerCase(),
-      html: `<img class="tph" loading="lazy" alt=""${imgHide} src="https://a.espncdn.com/i/headshots/nfl/players/full/${sp?.espnId || ''}.png">
-        <span class="tinfo"><span class="tn">${esc(a.name)} <span class="tpos" style="background:${POS_CLR[a.pos] || '#eee'}">${a.pos}</span></span>
-        <span class="ts">${a.team ? `<img class="tlg" alt=""${imgHide} src="${teamLogo(a.team)}">${esc(a.team)}` : 'Free agent'}${a.age ? ` · ${a.age.toFixed(0)} yrs` : ''}${a.rookie ? ' · rookie' : ''}${started ? ` · ${started}` : ''} ${trend}</span></span>` });
-  }
+  for (const a of team.players) if (!used.has(a.id)) items.push({ id: a.id, group: 'Players', value: baseValue(a, S, ctx), text: `${a.name} ${a.pos} ${a.team || ''}`.toLowerCase(), html: assetInfo(a, ctx) });
   for (const a of team.picks) {
     if (used.has(a.id)) continue;
-    const v = baseValue(a, S, ctx);
-    const label = a.season === ctx.y0 && a.slot ? `${a.round}.${String(a.slot).padStart(2, '0')}` : ord(a.round);
-    items.push({ id: a.id, group: 'Picks', value: v, text: `${a.season} ${label} ${a.origName} pick ${a.proj?.name || ''}`.toLowerCase(),
-      html: `<span class="tph tpk">${a.season === ctx.y0 && a.slot ? label : ord(a.round)}</span>
-        <span class="tinfo"><span class="tn">${a.season} ${a.season === ctx.y0 && a.slot ? label : ord(a.round) + ' round'}</span>
-        <span class="ts">${a.orig !== a.owner ? `via ${esc(a.origName)}` : 'own pick'}${a.proj ? ` · board: ${esc(a.proj.name)} <span class="tpos" style="background:${POS_CLR[a.proj.pos] || '#eee'}">${a.proj.pos}</span>` : ''}</span></span>` });
+    const v = baseValue(a, S, ctx), label = a.season === ctx.y0 && a.slot ? `${a.round}.${String(a.slot).padStart(2, '0')}` : ord(a.round);
+    items.push({ id: a.id, group: 'Picks', value: v, text: `${a.season} ${label} ${a.origName} pick ${a.proj?.name || ''}`.toLowerCase(), html: assetInfo(a, ctx) });
   }
   const top = Math.max(1, ...items.map(i => i.value));
   return items.map(i => ({ ...i, bar: i.value / top }));
@@ -330,7 +334,7 @@ function sideHtml(key, deal, ev, S, ctx) {
   const list = ids.map(i => lookup(i, ctx)).filter(Boolean);
   const rows = list.map(a => {
     const x = mine?.O.find(o => o.a === a);
-    return `<li><button class="rm" data-rm="${a.id}" title="Remove">×</button><span class="nm">${assetLabel(a, S, ctx)}</span><span class="vv" title="${esc(['Market value ' + fmt(baseValue(a, S, ctx)), ...(x?.n || [])].join(' · '))}">${fmt(baseValue(a, S, ctx))}${x && Math.abs(x.v - baseValue(a, S, ctx)) > 5 ? `<span class="tv"> → ${fmt(x.v)} to them</span>` : ''}</span></li>`;
+    return `<li><button class="rm" data-rm="${a.id}" title="Remove">×</button><span class="tcard">${assetInfo(a, ctx)}</span><span class="vv" title="${esc(['Market value ' + fmt(baseValue(a, S, ctx)), ...(x?.n || [])].join(' · '))}">${fmt(baseValue(a, S, ctx))}${x && Math.abs(x.v - baseValue(a, S, ctx)) > 5 ? `<span class="tv"> → ${fmt(x.v)} to them</span>` : ''}</span></li>`;
   }).join('');
   return `<section class="tside" data-key="${key}">
     <header><span class="role ${role === 'SENDER' ? 'snd' : 'rcv'}">${role}</span>

@@ -204,3 +204,7 @@ body { margin: 0; display: flex; flex-direction: column; background: #fff; color
 .tval { position: relative; min-width: 62px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; padding-bottom: 5px; }
 .tval i { position: absolute; right: 0; bottom: 0; height: 3px; background: #8ab4f8; border-radius: 2px; }
 .tnone { padding: 10px 12px; color: #80868b; }
+.tside li { gap: 10px; padding: 6px 0; }
+.tcard { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; }
+.tside .vv { text-align: right; font-weight: 700; white-space: nowrap; }
+.tside .vv .tv { display: block; font-weight: 400; }
