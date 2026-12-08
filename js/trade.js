@@ -2,7 +2,7 @@
 //   1. an engine (pure functions): market value of every asset, then each team's OWN valuation of a deal
 //      (lineup fit, contender/rebuilder window, crucial-player premium, roster spots, star-power curve, depth discount);
 //   2. a panel (HTML + events) with team pickers, asset lists, sliders and a verdict.
-import { state, current, sleeper, ownerName, ownerOrder, loadMarket, loadStarts, upcomingClass } from './data.js';
+import { state, current, sleeper, loadStats, ownerName, ownerOrder, loadMarket, loadStarts, upcomingClass } from './data.js';
 import * as model from './model.js';
 import * as store from './store.js';
 import { esc, norm } from './util.js';
@@ -136,6 +136,7 @@ function boardFor(ctx, S) {
 }
 
 export function baseValue(asset, S, ctx) {
+  if (asset.fixed != null) return asset.fixed;   // a past asset already valued by how it turned out
   if (asset.type === 'player') {
     let v = asset.value * (S[asset.pos] ?? 1) * (asset.rookie ? S.rookie : 1);
     if (S.trend && asset.value) v *= 1 + S.trend * clamp(asset.trend / asset.value, -0.15, 0.15);
@@ -230,7 +231,28 @@ export function side(team, inc, out, S, ctx, { receiver = false, plain = false }
   return { R, O, depthLoss, recvTotal, sentTotal, dropCost, dropped: dropped.map(k => k.p), drops, gain, extra: inN - outN };
 }
 
+// Three or four teams: every asset goes to one named team (default: the next team around the table); each team is valued on its own view
+// and all of them have to come out ahead.
+function evaluateMulti(deal, S, ctx) {
+  const keys = tkeys(deal);
+  const ts = keys.map(k => ({ k, team: ctx.teams.get(deal[k.toLowerCase()]), assets: (deal[k] || []).map(x => lookup(x, ctx)).filter(Boolean), inc: [] }));
+  if (ts.some(t => !t.team)) return null;
+  const destOf = (t, a) => { const w = deal.dest?.[a.id]; return w && w !== t.k && keys.includes(w) ? w : keys[(keys.indexOf(t.k) + 1) % keys.length]; };
+  for (const t of ts) for (const a of t.assets) { const d = destOf(t, a); a.dest = d; ts.find(x => x.k === d).inc.push(a); }
+  for (const t of ts) t.s = side(t.team, t.inc, t.assets, S, ctx);
+  const lg = g => 1 / (1 + Math.exp(-(g - S.margin / 2) / 0.12));
+  const blockedFor = ts.find(t => t.s.extra >= S.maxGap);
+  const total = ts.reduce((a, t) => a + t.assets.length, 0);
+  const p = Math.min(...ts.map(t => lg(t.s.gain)));
+  const worst = [...ts].sort((a, b) => a.s.gain - b.s.gain)[0], best = [...ts].sort((a, b) => b.s.gain - a.s.gain)[0];
+  const byKey = Object.fromEntries(ts.map(t => [t.k, t.s]));
+  return { multi: true, mutual: true, ts, byKey, accept: !total || ts.some(t => !t.assets.length && !t.inc.length) ? null : blockedFor ? Math.min(p, 0.04) : p,
+    blocked: !!blockedFor, blockedTeam: blockedFor?.team || null, recvTeam: worst.team, sendTeam: best.team, recv: worst.s, send: best.s,
+    market: Object.fromEntries(ts.map(t => [t.k, t.assets.reduce((a, x) => a + baseValue(x, S, ctx), 0)])) };
+}
+
 export function evaluate(deal, S, ctx) {
+  if (tkeys(deal).length > 2) return evaluateMulti(deal, S, ctx);
   const A = ctx.teams.get(deal.a), B = ctx.teams.get(deal.b);
   if (!A || !B) return null;
   const give = id => (id === deal.a ? deal.A : deal.B).map(x => lookup(x, ctx)).filter(Boolean);
@@ -244,7 +266,7 @@ export function evaluate(deal, S, ctx) {
   const lg = g => 1 / (1 + Math.exp(-(g - (mutual ? S.margin / 2 : S.margin)) / 0.12));
   const p = mutual ? Math.min(lg(sa.gain), lg(sb.gain)) : lg(recv.gain);
   const accept = !(gA.length + gB.length) || !gA.length || !gB.length ? null : blockedFor ? Math.min(p, 0.04) : p;
-  return { mutual, A, B, gA, gB, sa, sb, recvTeam: recvIsB ? B : A, sendTeam: recvIsB ? A : B, recv, send, accept, blocked: !!blockedFor, blockedTeam: blockedFor === sa ? A : blockedFor === sb ? B : null,
+  return { mutual, byKey: { A: sa, B: sb }, A, B, gA, gB, sa, sb, recvTeam: recvIsB ? B : A, sendTeam: recvIsB ? A : B, recv, send, accept, blocked: !!blockedFor, blockedTeam: blockedFor === sa ? A : blockedFor === sb ? B : null,
     market: { a: gA.reduce((t, x) => t + baseValue(x, S, ctx), 0), b: gB.reduce((t, x) => t + baseValue(x, S, ctx), 0) } };
 }
 
@@ -256,7 +278,7 @@ export function lookup(id, ctx) {
 // that make it a realistic deal for the receiver and don't leave the sender badly short.
 export function suggestions(deal, S, ctx) {
   const ev = evaluate(deal, S, ctx);
-  if (!ev || ev.accept == null || ev.accept >= 0.6) return [];
+  if (!ev || ev.multi || ev.accept == null || ev.accept >= 0.6) return [];
   const sender = ev.sendTeam, key = sender.id === deal.a ? 'A' : 'B';
   const taken = new Set([...deal.A, ...deal.B]);
   const pool = [...sender.players, ...sender.picks].filter(c => !taken.has(c.id)).map(c => ({ c, v: baseValue(c, S, ctx) })).filter(x => x.v >= 250).sort((x, y) => y.v - x.v).slice(0, 22);
@@ -278,10 +300,12 @@ export function suggestions(deal, S, ctx) {
 
 /* ================= panel ================= */
 
+const KEYS = ['A', 'B', 'C', 'D'];
+const tkeys = d => KEYS.filter(k => d[k.toLowerCase()] != null);
 const deal0 = () => ({ a: model.myTeam() || [...CTX.teams.keys()][0], b: null, sender: 'M', A: [], B: [] });
 const getDeal = () => {
   let d = store.get(['trade', 'deal']);
-  if (!d || !CTX.teams.has(d.a) || (d.b != null && !CTX.teams.has(d.b))) d = deal0();
+  if (!d || !CTX.teams.has(d.a) || (d.b != null && !CTX.teams.has(d.b)) || tkeys(d).some(k => !CTX.teams.has(d[k.toLowerCase()]))) d = deal0();
   if (d.b == null || d.b === d.a) d.b = [...CTX.teams.keys()].find(id => id !== d.a);
   return d;
 };
@@ -307,7 +331,8 @@ const espnOf = pid => { if (PIDSRC !== state.players) { PIDSRC = state.players; 
 // One asset as a card: photo, name and position, team logo, age, role, games started and 30-day trend (or a pick and the prospect it buys).
 // The add-box list and the chosen asset in the deal both use it, so they look alike.
 function assetInfo(a, ctx) {
-  const at = settings().anyRoster && !a.hist ? ` · ${a.owner != null ? 'on ' + esc(ctx.teams.get(a.owner)?.name || '') : 'no roster'}` : '';
+  const since = a.hist && a.type === 'player' && a.rec && a.rec.sinceGp >= 1 ? ` · ${Math.round(a.rec.sincePts)} pts since (${(a.rec.sincePts / a.rec.sinceGp).toFixed(1)}/g)` : a.hist && a.type === 'player' && a.rec ? ' · no games since' : '';
+  const at = a.hist ? since : settings().anyRoster ? ` · ${a.owner != null ? 'on ' + esc(ctx.teams.get(a.owner)?.name || '') : 'no roster'}` : '';
   if (a.type === 'player') {
     const started = a.starts && a.starts.healthy >= 3 ? `started ${a.starts.started}/${a.starts.healthy}` : '';
     const trend = a.trend ? `<span class="${a.trend > 0 ? 'up' : 'dn'}">${a.trend > 0 ? '▲' : '▼'}${Math.abs(Math.round(a.trend))} 30d</span>` : '';
@@ -316,15 +341,15 @@ function assetInfo(a, ctx) {
       <span class="tinfo"><span class="tn">${esc(a.name)} <span class="tpos" style="background:${POS_CLR[a.pos] || '#eee'}">${a.pos}</span></span>
       <span class="ts">${a.team ? `<img class="tlg" alt=""${imgHide} src="${teamLogo(a.team)}">${esc(a.team)}` : 'Free agent'}${a.age ? ` · ${a.age.toFixed(0)} yrs` : ''}${a.rookie ? ' · rookie' : ''}${started ? ` · ${started}` : ''}${at} ${trend}</span></span>`;
   }
-  const label = a.season === ctx.y0 && a.slot ? `${a.round}.${String(a.slot).padStart(2, '0')}` : ord(a.round);
+  const label = a.pickLabel || (a.season === ctx.y0 && a.slot ? `${a.round}.${String(a.slot).padStart(2, '0')}` : ord(a.round));
   return `<span class="tph tpk">${label}</span>
-    <span class="tinfo"><span class="tn">${a.season} ${a.season === ctx.y0 && a.slot ? label : ord(a.round) + ' round'}</span>
-    <span class="ts">${a.orig !== a.owner ? `via ${esc(a.origName)}` : 'own pick'}${at}${a.proj ? ` · board: ${esc(a.proj.name)} <span class="tpos" style="background:${POS_CLR[a.proj.pos] || '#eee'}">${a.proj.pos}</span>` : ''}</span></span>`;
+    <span class="tinfo"><span class="tn">${a.season} ${a.pickLabel || (a.season === ctx.y0 && a.slot ? label : ord(a.round) + ' round')}</span>
+    <span class="ts">${a.orig !== a.owner ? `via ${esc(a.origName)}` : 'own pick'}${at}${a.drafted ? ` · drafted <b>${esc(a.drafted.name)}</b> <span class="tpos" style="background:${POS_CLR[a.drafted.pos] || '#eee'}">${a.drafted.pos}</span>` : ''}${a.proj ? ` · board: ${esc(a.proj.name)} <span class="tpos" style="background:${POS_CLR[a.proj.pos] || '#eee'}">${a.proj.pos}</span>` : ''}</span></span>`;
 }
 
 // Everything a team could still put in the deal, with the numbers to choose by.
 function comboItems(team, deal, S, ctx) {
-  const used = new Set([...deal.A, ...deal.B]);
+  const used = new Set(tkeys(deal).flatMap(k => deal[k]));
   const items = [];
   const every = S.anyRoster ? [...ctx.pool.values()] : [...team.players, ...team.picks];
   for (const a of every.filter(x => x.type === 'player')) if (!used.has(a.id)) items.push({ id: a.id, group: 'Players', value: baseValue(a, S, ctx), text: `${a.name} ${a.pos} ${a.team || ''}`.toLowerCase(), html: assetInfo(a, ctx) });
@@ -344,15 +369,16 @@ function dropHtml(items, hi) {
 }
 
 function sideHtml(key, deal, ev, S, ctx) {
-  const id = key === 'A' ? deal.a : deal.b, team = ctx.teams.get(id), ids = deal[key], role = deal.sender === 'M' ? 'TEAM ' + (key === 'A' ? '1' : '2') : (deal.sender === key) ? 'SENDER' : 'RECEIVER';
-  const mine = key === 'A' ? ev?.sa : ev?.sb;
+  const keys = tkeys(deal), multi = keys.length > 2, id = deal[key.toLowerCase()], team = ctx.teams.get(id), ids = deal[key], role = deal.sender === 'M' || multi ? 'TEAM ' + (keys.indexOf(key) + 1) : (deal.sender === key) ? 'SENDER' : 'RECEIVER';
+  const mine = ev?.byKey?.[key];
   const list = ids.map(i => lookup(i, ctx)).filter(Boolean);
   const rows = list.map(a => {
     const x = mine?.O.find(o => o.a === a);
-    return `<li><button class="rm" data-rm="${a.id}" title="Remove">×</button><span class="tcard">${assetInfo(a, ctx)}</span><span class="vv" title="${esc(['Market value ' + fmt(baseValue(a, S, ctx)), ...(x?.n || [])].join(' · '))}">${fmt(baseValue(a, S, ctx))}${x && Math.abs(x.v - baseValue(a, S, ctx)) > 5 ? `<span class="tv"> → ${fmt(x.v)} to them</span>` : ''}</span></li>`;
+    const dest = multi ? `<select class="tdest" data-dest="${a.id}" title="Who gets this">${keys.filter(k => k !== key).map(k => `<option value="${k}"${(ev?.ts?.find(t => t.k === key)?.assets.find(z => z.id === a.id)?.dest) === k ? ' selected' : ''}>→ ${esc(ctx.teams.get(deal[k.toLowerCase()])?.name || k)}</option>`).join('')}</select>` : '';
+    return `<li><button class="rm" data-rm="${a.id}" title="Remove">×</button><span class="tcard">${assetInfo(a, ctx)}</span><span class="vv" title="${esc(['Market value ' + fmt(baseValue(a, S, ctx)), ...(x?.n || [])].join(' · '))}">${fmt(baseValue(a, S, ctx))}${x && Math.abs(x.v - baseValue(a, S, ctx)) > 5 ? `<span class="tv"> → ${fmt(x.v)} to them</span>` : ''}</span>${dest}</li>`;
   }).join('');
   return `<section class="tside" data-key="${key}">
-    <header><span class="role ${role === 'SENDER' ? 'snd' : 'rcv'}">${role}</span>
+    <header><span class="role ${role === 'SENDER' ? 'snd' : 'rcv'}">${role}</span>${key > 'B' ? `<button class="rmteam" data-rmteam="${key}" title="Remove this team">×</button>` : ''}
       <select class="tteam" data-team="${key}">${[...ctx.teams.values()].map(t => `<option value="${t.id}"${t.id === id ? ' selected' : ''}>${esc(t.name)}</option>`).join('')}</select>
       <span class="tmeta" title="Window: dynasty lineup value (ranked among the league) and record. Contenders pay up for proven players and discount picks; rebuilders do the reverse.">${team.window > 0.25 ? 'Contender' : team.window < -0.25 ? 'Rebuilder' : 'Middle'} · #${team.strengthRank} in dynasty value · ${team.rosterSize}/${ctx.maxRoster} roster</span></header>
     <p class="tgive">${esc(team.name)} sends</p>
@@ -362,8 +388,22 @@ function sideHtml(key, deal, ev, S, ctx) {
   </section>`;
 }
 
+function verdictMulti(deal, ev, S, ctx) {
+  if (ev.accept == null) return `<div class="tverd"><p class="tbig">Add assets to the deal</p><p class="tsub">Every team needs to send or receive something. Use the “→ team” menu on each asset to say who gets it.</p></div>`;
+  const pc = Math.round(ev.accept * 100), lvl = pc >= 70 ? 'yes' : pc >= 40 ? 'maybe' : 'no';
+  const word = ev.blocked ? 'Not a realistic offer' : pc >= 70 ? 'Likely accepted' : pc >= 40 ? 'Could go either way' : 'Likely declined';
+  const tot = Object.values(ev.market).reduce((a, b) => a + b, 0) || 1;
+  const lines = ev.ts.map(t => `<li><b>${esc(t.team.name)}</b> gets ${t.inc.length ? esc(t.inc.map(a => a.name || `${a.season} ${ord(a.round)}`).join(', ')) : 'nothing'}: values it at ${fmt(t.s.recvTotal)}, what it gives at ${fmt(t.s.sentTotal)} → <b class="${t.s.gain >= 0 ? 'up' : 'dn'}">${pctTxt(t.s.gain)}</b></li>`).join('');
+  const warn = ev.blocked ? `<p class="twarn">${esc(ev.blockedTeam.name)} would take on too many players for its roster.</p>` : '';
+  return `<div class="tverd ${lvl}"><p class="tbig">${word}</p><div class="tmeter"><i style="width:${pc}%"></i></div>
+    <p class="tsub">${pc}% chance all ${ev.ts.length} teams say yes. Each needs to come out ${(S.margin * 50).toFixed(1).replace('.0', '')}% ahead; ${esc(ev.recvTeam.name)} is the hardest sell.</p>
+    <div class="tfair">${ev.ts.map((t, i) => `<span class="${i ? 'r' : ''}" style="flex:${ev.market[t.k] / tot}">${esc(t.team.name)} sends ${fmt(ev.market[t.k])}</span>`).join('')}</div>
+    <ul class="tlines">${lines}</ul>${warn}</div>`;
+}
+
 function verdictHtml(deal, ev, S, ctx) {
   if (!ev) return '';
+  if (ev.multi) return verdictMulti(deal, ev, S, ctx);
   const sendKey = deal.sender, rcvKey = sendKey === 'A' ? 'B' : 'A';
   if (ev.accept == null) return `<div class="tverd"><p class="tbig">Add assets to both sides</p><p class="tsub">Each side needs at least one player or pick to evaluate a deal.</p></div>`;
   const pc = Math.round(ev.accept * 100);
@@ -404,7 +444,7 @@ function reasonHtml(ev, pc) {
 function whyHtml(ev) {
   if (!ev) return '';
   const rows = [];
-  for (const [who, s] of [[ev.A, ev.sa], [ev.B, ev.sb]]) for (const x of [...s.R, ...s.O]) if (x.n.length) rows.push(`<li><b>${esc(who.name)}</b>: ${esc(x.a.name || `${x.a.season} ${ord(x.a.round)}`)} — ${esc(x.n.join('; '))}</li>`);
+  for (const [who, s] of ev.multi ? ev.ts.map(t => [t.team, t.s]) : [[ev.A, ev.sa], [ev.B, ev.sb]]) for (const x of [...s.R, ...s.O]) if (x.n.length) rows.push(`<li><b>${esc(who.name)}</b>: ${esc(x.a.name || `${x.a.season} ${ord(x.a.round)}`)} — ${esc(x.n.join('; '))}</li>`);
   return rows.length ? `<details class="twhy"><summary>Why the numbers moved (${rows.length})</summary><ul>${rows.join('')}</ul></details>` : '';
 }
 
@@ -423,13 +463,14 @@ export async function html() {
   const ev = evaluate(deal, S, ctx);
   return `<div class="trade">
     <div class="tmain">
-      <div class="tbar"><span>Offer</span>
+      <div class="tbar">${tkeys(deal).length > 2 ? `<span>${tkeys(deal).length}-team trade</span>` : `<span>Offer</span>
         <label><input type="radio" name="snd" value="A"${deal.sender === 'A' ? ' checked' : ''}> ${esc(ctx.teams.get(deal.a).name)} sends</label>
         <label><input type="radio" name="snd" value="M"${deal.sender === 'M' ? ' checked' : ''}> Mutual</label>
-        <label><input type="radio" name="snd" value="B"${deal.sender === 'B' ? ' checked' : ''}> ${esc(ctx.teams.get(deal.b).name)} sends</label>
+        <label><input type="radio" name="snd" value="B"${deal.sender === 'B' ? ' checked' : ''}> ${esc(ctx.teams.get(deal.b).name)} sends</label>`}
+        ${tkeys(deal).length < 4 ? '<button data-addteam>+ Add team</button>' : ''}
         <span class="grow"></span><button data-swap>⇄ Swap teams</button><button data-share>Copy share link</button><button data-clear>Clear</button></div>
       ${marketNote}
-      <div class="tsides">${sideHtml('A', deal, ev, S, ctx)}${sideHtml('B', deal, ev, S, ctx)}</div>
+      <div class="tsides">${tkeys(deal).map(k => sideHtml(k, deal, ev, S, ctx)).join('')}</div>
       <div id="tresult">${verdictHtml(deal, ev, S, ctx)}${whyHtml(ev)}<div id="tsug"></div></div>
       <p class="tfoot">Values: FantasyCalc dynasty (1QB, PPR, ${ctx.n} teams)${ctx.market.devy.length ? ' + KeepTradeCut devy for prospects' : ''}. Hover an asset for its adjustments. Team valuations use the star-adjusted scale, so they differ from the raw totals.</p>
       ${histHtml(ctx, S)}
@@ -438,7 +479,24 @@ export async function html() {
 
 /* ================= past trades (infinite scroll) ================= */
 
-const HIST = { items: [], plan: null, done: false, busy: false, byId: null };
+const HIST = { items: [], plan: null, done: false, busy: false, byId: null, stats: new Map() };
+// What a player did around a trade, from season totals: points over a replacement-level starter.
+const REPL = { QB: 15, RB: 8, WR: 8, TE: 6 }, PAR_VALUE = 22, PAR_CAP = 9000;
+const parValue = par => clamp(par * PAR_VALUE, 0, PAR_CAP);
+function histRecord(pid, pos, tr) {
+  const repl = REPL[pos]; if (repl == null) return { since: 0, sincePts: 0, sinceGp: 0, before: null };
+  const y0 = tr.lg.season, now = Number(state.nfl.season), wk = Number(state.nfl.week) || 18, leg = tr.t.leg || 1;
+  let since = 0, sincePts = 0, sinceGp = 0;
+  for (let y = y0; y <= now; y++) {
+    const st = HIST.stats.get(y)?.get(String(pid)); if (!st) continue;
+    const frac = y === y0 ? (y === now ? clamp((wk - leg) / Math.max(1, wk), 0, 1) : leg <= 1 ? 1 : clamp((18 - leg) / 18, 0, 1)) : 1;
+    since += Math.max(0, (st.pts - repl * st.gp) * frac); sincePts += st.pts * frac; sinceGp += st.gp * frac;
+  }
+  const pr = HIST.stats.get(y0 - 1)?.get(String(pid));
+  return { since, sincePts, sinceGp, before: pr && pr.gp >= 4 ? Math.max(0, pr.pts - repl * pr.gp) : null };
+}
+// Today's value counts most, what the market had likely seen by then (the year before) a little, and what he did since a good deal.
+const blend = (now, then, since) => { const parts = [[0.5, now], [0.2, then], [0.3, since]].filter(x => x[1] != null); return parts.reduce((a, [w, v]) => a + w * v, 0) / parts.reduce((a, [w]) => a + w, 0); };
 const GRADES = [[0.30, 'A+'], [0.20, 'A'], [0.12, 'A-'], [0.07, 'B+'], [0.02, 'B'], [-0.02, 'B-'], [-0.07, 'C+'], [-0.12, 'C'], [-0.2, 'C-'], [-0.3, 'D']];
 const gradeOf = g => (GRADES.find(([t]) => g >= t) || [0, 'F'])[1];
 
@@ -461,32 +519,59 @@ async function histMore(want = 6) {
       const batch = HIST.plan.splice(0, 4);
       const rows = await Promise.all(batch.map(b => sleeper(`/league/${b.lg.id}/transactions/${b.w}`).catch(() => []).then(r => (r || []).map(t => ({ t, lg: b.lg })))));
       const trades = rows.flat().filter(x => x.t.type === 'trade' && x.t.status === 'complete').sort((a, b) => b.t.created - a.t.created);
+      const now = Number(state.nfl.season), need = new Set();
+      for (const x of trades) for (let y = x.lg.season - 1; y <= now; y++) need.add(y);
+      await Promise.all([...need].map(async y => { if (!HIST.stats.has(y)) HIST.stats.set(y, await loadStats(y).catch(() => new Map())); }));
       HIST.items.push(...trades); got += trades.length;
     }
     if (!HIST.plan.length) HIST.done = true;
   } finally { HIST.busy = false; }
 }
 
-function histAssets(tr, rid, ctx, S) {
+function histAssets(tr, rid, ctx, S, mode) {
   const { t, lg } = tr;
-  HIST.byId ||= new Map(state.players.map(p => [p.id, p]));
+  HIST.byId ||= new Map([...(state.players.extra || []), ...state.players].map(p => [p.id, p]));
   const player = pid => {
     const a = ctx.pool.get(`p:${pid}`);
-    if (a) return { ...a, owner: null, hist: true };
     const sp = HIST.byId.get(String(pid));
-    return { type: 'player', id: `p:${pid}`, pid: String(pid), name: sp?.name || `Player ${pid}`, pos: sp?.pos || '', team: sp?.team || null, age: null, rookie: false, value: 0, trend: 0, owner: null, hist: true };
+    const asset = a ? { ...a, owner: null, hist: true } : { type: 'player', id: `p:${pid}`, pid: String(pid), name: sp?.name || `Player ${pid}`, pos: sp?.pos || '', team: sp?.team || null, age: null, rookie: false, value: 0, trend: 0, owner: null, hist: true };
+    const r = histRecord(pid, asset.pos, tr);
+    asset.rec = r;
+    if (mode === 'context') { asset.value = blend(asset.value, r.before != null ? parValue(r.before) : null, r.sinceGp ? parValue(r.since) : 0); asset.trend = 0; }
+    return asset;
   };
-  const pick = d => ({ type: 'pick', hist: true, id: `h:${d.season}:${d.round}:${d.roster_id}`, season: Number(d.season), round: d.round, slot: 0, orig: d.roster_id, origName: ownerName(lg, d.roster_id), owner: d.owner_id, weakRank: Math.ceil(ctx.n / 2) });
+  const drafted = d => {
+    const dl = state.leagues.find(l => l.draft && Number(l.draft.season) === Number(d.season));
+    const origOf = x => {   // the team whose draft slot it was (a finished draft keeps only user -> slot)
+      const direct = dl.draft.slot_to_roster_id?.[x.draft_slot];
+      if (direct != null) return direct;
+      const user = Object.entries(dl.draft.draft_order || {}).find(([, sl]) => sl === x.draft_slot)?.[0];
+      return dl.rosters.find(r => r.owner_id === user)?.roster_id;
+    };
+    const m = dl?.picks?.find(x => x.round === d.round && origOf(x) === d.roster_id);
+    return m ? { label: `${m.round}.${String(m.draft_slot).padStart(2, '0')}`, pid: m.player_id, drafted: { name: [m.metadata?.first_name, m.metadata?.last_name].filter(Boolean).join(' ') || 'Unknown', pos: m.metadata?.position || '' } } : {};
+  };
+  const pick = d => { const a = pickBase(d); const dr = drafted(d); if (mode === 'context' && dr.pid) { const pv = baseValue(a, S, ctx), pl = player(dr.pid); a.fixed = blend(pl.value, pv, pl.rec?.sinceGp ? parValue(pl.rec.since) : 0); } return a; };
+  const pickBase = d => ({ type: 'pick', hist: true, ...(drafted(d).drafted ? { drafted: drafted(d).drafted, pickLabel: drafted(d).label } : {}), id: `h:${d.season}:${d.round}:${d.roster_id}`, season: Number(d.season), round: d.round, slot: 0, orig: d.roster_id, origName: ownerName(lg, d.roster_id), owner: d.owner_id, weakRank: Math.ceil(ctx.n / 2) });
   const get = [...Object.entries(t.adds || {}).filter(([, r]) => r === rid).map(([pid]) => player(pid)), ...(t.draft_picks || []).filter(d => d.owner_id === rid).map(pick)];
   const give = [...Object.entries(t.drops || {}).filter(([, r]) => r === rid).map(([pid]) => player(pid)), ...(t.draft_picks || []).filter(d => d.previous_owner_id === rid).map(pick)];
   return { get, give };
 }
 
+const histMode = () => store.get(['trade', 'histMode'], 'market');
+// Contextual grading uses the team as it stands now (lineup need, contender/rebuilder window) as a stand-in for the team then.
+function histTeam(lg, rid, ctx) {
+  const owner = lg.rosters.find(r => r.roster_id === rid)?.owner_id;
+  const cur = current().rosters.find(r => r.owner_id === owner);
+  const t = cur && ctx.teams.get(cur.roster_id);
+  return t ? { ...t, rosterSize: 0 } : null;
+}
 function histCard(tr, ctx, S) {
-  const { t, lg } = tr, team = { players: [], picks: [], rosterSize: 0, window: 0 };
+  const { t, lg } = tr, plainTeam = { players: [], picks: [], rosterSize: 0, window: 0 }, mode = histMode();
   const cols = t.roster_ids.map(rid => {
-    const { get, give } = histAssets(tr, rid, ctx, S);
-    const s = side(team, get, give, S, ctx, { plain: true });
+    const { get, give } = histAssets(tr, rid, ctx, S, mode);
+    const team = mode === 'context' ? histTeam(lg, rid, ctx) : null;
+    const s = team ? side(team, get, give, S, ctx) : side(plainTeam, get, give, S, ctx, { plain: true });
     return { rid, get, give, s, grade: gradeOf(s.gain) };
   });
   if (cols.length < 2) return '';
@@ -495,14 +580,15 @@ function histCard(tr, ctx, S) {
   const col = c => `<div class="hside">
       <div class="hhead"><b>${esc(ownerName(lg, c.rid))}</b> gets <span class="hgrade g${c.grade[0]}" title="${pctTxt(c.s.gain)} by today's values">${c.grade}</span></div>
       <ul>${c.get.map(a => `<li><span class="tcard">${assetInfo(a, ctx)}</span><span class="vv">${fmt(baseValue(a, S, ctx))}</span></li>`).join('') || '<li class="tsub">Nothing</li>'}</ul>
-      <div class="ttot">${fmt(c.s.recvTotal)} value in</div></div>`;
+      <div class="ttot">${fmt(c.s.recvTotal)} ${mode === 'context' ? 'to them' : 'value in'}</div></div>`;
   return `<div class="hcard"><div class="hmeta">${lg.season} · ${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</div>
-    <div class="hcols" style="--n:${cols.length}">${cols.map(col).join('')}</div>
+    <div class="hcols" style="--n:${Math.min(cols.length, 2)}">${cols.map(col).join('')}</div>
     <div class="tfair">${cols.map((c, i) => `<span class="${i ? 'r' : ''}" style="flex:${c.s.recvTotal / tot}">${esc(ownerName(lg, c.rid))} ${fmt(c.s.recvTotal)}</span>`).join('')}</div></div>`;
 }
 
 function histHtml(ctx, S) {
-  return `<section class="thist"><h3>Past trades</h3><p class="tsub">Graded against today's market values with team context off, so it shows who won on value, not who needed what at the time. Players who left the league count as zero.</p>
+  return `<section class="thist"><h3>Past trades</h3><div class="tbar"><label><input type="radio" name="hmode" value="market"${histMode() === 'market' ? ' checked' : ''}> Market grade</label> <label><input type="radio" name="hmode" value="context"${histMode() === 'context' ? ' checked' : ''}> Contextual grade</label></div>
+    <p class="tsub">${histMode() === 'market' ? "Today's market values, team context off: who won on value alone." : "Each team's own view: lineup fit and contender or rebuilder window (current roster as a stand-in for then), with value blended from today's market (50%), what the player had done the year before (20%) and what he has scored since the trade (30%)."} Players who left the league count as zero.</p>
     <div id="hlist">${HIST.items.map(tr => histCard(tr, ctx, S)).join('')}</div>
     <div id="hsent" class="tsub">${HIST.done ? (HIST.items.length ? 'That is every trade.' : 'No trades yet.') : 'Loading more…'}</div></section>`;
 }
@@ -543,12 +629,15 @@ export function mount(root) {
   const setS = (k, v) => store.set(['trade', 'settings'], { ...store.get(['trade', 'settings'], {}), [k]: v });
   root.addEventListener('change', e => {
     const t = e.target;
-    if (t.matches('[data-team]')) upd(d => {
-      const k = t.dataset.team, tk = k === 'A' ? 'a' : 'b', ok = k === 'A' ? 'b' : 'a', other = k === 'A' ? 'B' : 'A', keep = settings().anyRoster;
+    if (t.matches('[data-dest]')) upd(d => { d.dest = { ...(d.dest || {}), [t.dataset.dest]: t.value }; });
+    else if (t.matches('[data-team]')) upd(d => {
+      const k = t.dataset.team, tk = k.toLowerCase(), keep = settings().anyRoster;
       const old = d[tk]; d[tk] = Number(t.value);
       if (!keep) d[k] = [];
-      if (d.a === d.b) { d[ok] = keep && old !== d[tk] ? old : [...CTX.teams.keys()].find(i => i !== d.a); if (!keep) d[other] = []; }
+      const clash = tkeys(d).find(o => o !== k && d[o.toLowerCase()] === d[tk]);
+      if (clash) { const ck = clash.toLowerCase(); d[ck] = keep && old !== d[tk] ? old : [...CTX.teams.keys()].find(i => !tkeys(d).some(o => d[o.toLowerCase()] === i)); if (!keep) d[clash] = []; }
     });
+    else if (t.name === 'hmode') { store.set(['trade', 'histMode'], t.value); const S = settings(); root.querySelector('#hlist').innerHTML = HIST.items.map(tr => histCard(tr, CTX, S)).join(''); const sub = root.querySelector('.thist > .tsub'); if (sub) sub.textContent = t.value === 'market' ? "Today's market values, team context off: who won on value alone. Players who left the league count as zero." : "Each team's own view: lineup fit and contender or rebuilder window (current roster as a stand-in for then), with value blended from today's market (50%), what the player had done the year before (20%) and what he has scored since the trade (30%). Players who left the league count as zero."; }
     else if (t.name === 'snd') upd(d => { d.sender = t.value; });
     else if (t.matches('[data-tog]')) { setS(t.dataset.tog, t.checked); rerender(); }
     else if (t.matches('[data-s]')) { setS(t.dataset.s, Number(t.value)); BOARD = null; rerender(); }
@@ -566,11 +655,11 @@ export function mount(root) {
   const shown = () => { const q = cb.input.value.trim().toLowerCase(), toks = q.split(/\s+/).filter(Boolean); return cb.all.filter(i => toks.every(t => i.text.includes(t))).sort((x, y) => (x.group === y.group ? 0 : x.group === 'Players' ? -1 : 1) || y.value - x.value).slice(0, 80); };
   const paint = () => { cb.items = shown(); cb.hi = Math.min(cb.hi, cb.items.length - 1); cb.drop.innerHTML = dropHtml(cb.items, cb.hi); cb.drop.hidden = false; cb.drop.querySelector('.on')?.scrollIntoView({ block: 'nearest' }); };
   const close = () => { if (cb) cb.drop.hidden = true; cb = null; };
-  const pickItem = id => { const key = cb.key; close(); upd(d => d[key].push(id)); };
+  const pickItem = id => { const key = cb.key; close(); upd(d => { d[key].push(id); }); };
   root.addEventListener('focusin', e => {
     const input = e.target.closest('.tin');
     if (!input) return;
-    const box = input.parentElement, key = box.dataset.add, d = getDeal(), team = CTX.teams.get(key === 'A' ? d.a : d.b);
+    const box = input.parentElement, key = box.dataset.add, d = getDeal(), team = CTX.teams.get(d[key.toLowerCase()]);
     cb = { key, input, drop: box.querySelector('.tdrop'), all: comboItems(team, d, settings(), CTX), items: [], hi: 0 };
     paint();
   });
@@ -587,13 +676,15 @@ export function mount(root) {
   root.addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
-    if (b.dataset.rm) upd(d => { d.A = d.A.filter(i => i !== b.dataset.rm); d.B = d.B.filter(i => i !== b.dataset.rm); });
+    if ('addteam' in b.dataset) upd(d => { const k = KEYS.find(x => d[x.toLowerCase()] == null); if (!k) return; d[k.toLowerCase()] = [...CTX.teams.keys()].find(i => !tkeys(d).some(o => d[o.toLowerCase()] === i)); d[k] = []; d.sender = 'M'; });
+    else if (b.dataset.rmteam) upd(d => { const k = b.dataset.rmteam; d[k.toLowerCase()] = null; d[k] = []; if (k === 'C' && d.d != null) { d.c = d.d; d.C = d.D; d.d = null; d.D = []; } d.dest = {}; });
+    else if (b.dataset.rm) upd(d => { for (const k of KEYS) if (d[k]) d[k] = d[k].filter(i => i !== b.dataset.rm); if (d.dest) delete d.dest[b.dataset.rm]; });
     else if (b.dataset.sug) upd(d => { const ev = evaluate(d, settings(), CTX); d[ev.sendTeam.id === d.a ? 'A' : 'B'].push(...b.dataset.sug.split(',')); });
     else if ('swap' in b.dataset) upd(d => { [d.a, d.b] = [d.b, d.a]; [d.A, d.B] = [d.B, d.A]; d.sender = d.sender === 'A' ? 'B' : 'A'; });
-    else if ('clear' in b.dataset) upd(d => { d.A = []; d.B = []; });
+    else if ('clear' in b.dataset) upd(d => { for (const k of KEYS) if (d[k]) d[k] = []; d.dest = {}; });
     else if ('reset' in b.dataset) { store.set(['trade', 'settings'], undefined); BOARD = null; rerender(); }
     else if ('share' in b.dataset) {
-      const d = getDeal(), code = btoa(JSON.stringify([d.a, d.b, d.sender, d.A, d.B, store.get(['trade', 'settings'], {})]));
+      const d = getDeal(), code = btoa(JSON.stringify([d.a, d.b, d.sender, d.A, d.B, store.get(['trade', 'settings'], {}), d.c ?? null, d.d ?? null, d.C || [], d.D || [], d.dest || {}]));
       const url = `${location.origin}${location.pathname}?trade=${encodeURIComponent(code)}#${location.hash.slice(1)}`;
       (navigator.clipboard?.writeText(url) || Promise.reject()).then(() => { b.textContent = 'Link copied'; }, () => { prompt('Copy this link', url); });
     }
@@ -605,8 +696,8 @@ export function takeShared() {
   const code = new URLSearchParams(location.search).get('trade');
   if (!code) return;
   try {
-    const [a, b, sender, A, B, s] = JSON.parse(atob(code));
-    store.set(['trade', 'deal'], { a, b, sender, A, B });
+    const [a, b, sender, A, B, s, c, d, C, D, dest] = JSON.parse(atob(code));
+    store.set(['trade', 'deal'], { a, b, sender, A, B, ...(c != null ? { c, C: C || [] } : {}), ...(d != null ? { d, D: D || [] } : {}), dest: dest || {} });
     if (s && Object.keys(s).length) store.set(['trade', 'settings'], s);
   } catch { /* ignore a bad link */ }
   history.replaceState(null, '', location.pathname + location.hash);

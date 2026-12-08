@@ -148,12 +148,13 @@ body { margin: 0; display: flex; flex-direction: column; background: #fff; color
 /* Trade calculator */
 #sheet.panel { background: #fff; padding: 12px 16px; }
 .trade { display: flex; gap: 18px; align-items: flex-start; font: 14px Arial, sans-serif; color: #1f1f1f; }
-.trade .tmain { flex: 1; min-width: 0; max-width: 900px; }
+.trade .tmain { flex: 1; min-width: 0; }
 .tbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
 .tbar .grow { flex: 1; }
 .trade button { font: inherit; background: #fff; border: 1px solid #c4c7c5; border-radius: 4px; padding: 4px 10px; cursor: pointer; }
 .trade button:hover { background: #f1f3f4; }
-.tsides { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.tsides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.tside { min-width: 0; }
 .tside { border: 1px solid #c4c7c5; border-radius: 6px; padding: 10px; background: #f9fbfd; }
 .tside header { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
 .tside select { font: inherit; max-width: 100%; }
@@ -214,7 +215,8 @@ body { margin: 0; display: flex; flex-direction: column; background: #fff; color
 .thist h3 { margin: 0 0 4px; font-size: 15px; }
 .hcard { border: 1px solid #dadce0; border-radius: 8px; padding: 10px 12px; margin: 10px 0; background: #fff; }
 .hmeta { color: #5f6368; font-size: 12px; margin-bottom: 6px; }
-.hcols { display: grid; grid-template-columns: repeat(var(--n, 2), 1fr); gap: 14px; }
+.hcols { display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); gap: 8px 22px; }
+.hcard .tfair span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .hside ul { list-style: none; margin: 4px 0; padding: 0; }
 .hside li { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-top: 1px solid #f1f3f4; }
 .hside li .tcard { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
@@ -222,3 +224,7 @@ body { margin: 0; display: flex; flex-direction: column; background: #fff; color
 .hgrade { display: inline-block; min-width: 26px; text-align: center; font-weight: 700; border-radius: 10px; padding: 1px 7px; margin-left: 4px; color: #fff; background: #9aa0a6; }
 .hgrade.gA { background: #188038; } .hgrade.gB { background: #5f9e6e; } .hgrade.gC { background: #e8a020; } .hgrade.gD { background: #e8710a; } .hgrade.gF { background: #c5221f; }
 #hsent { text-align: center; padding: 14px; }
+
+.tdest { font: inherit; font-size: 12px; max-width: 130px; }
+.rmteam { padding: 0 6px; border-radius: 50%; margin-left: auto; }
+

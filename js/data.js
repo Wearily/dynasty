@@ -31,20 +31,22 @@ const idbSet = (key, val) => idb().then(db => new Promise(res => {
 })).catch(() => {});
 
 async function loadPlayers(force) {
-  const cached = await idbGet('players2');
-  if (cached && !force && Date.now() - cached.at < 24 * 3600e3) return cached.list;
+  const cached = await idbGet('players3');
+  const withExtra = c => Object.assign(c.list, { extra: c.extra || [] });
+  if (cached && !force && Date.now() - cached.at < 24 * 3600e3) return withExtra(cached);
   try {
     const all = await sleeper('/players/nfl');
-    const list = [];
+    const list = [], extra = [];   // extra: kickers, defenses and others, only so old trades can name them
     for (const p of Object.values(all)) {
-      if (!SKILL.has(p.position) || !p.full_name) continue;
+      if (!SKILL.has(p.position)) { const nm = p.full_name || [p.first_name, p.last_name].filter(Boolean).join(' '); if (nm && p.player_id) extra.push({ id: p.player_id, name: nm, pos: p.position || '', team: p.team || null }); continue; }
+      if (!p.full_name) continue;
       list.push({ id: p.player_id, name: p.full_name, pos: p.position, team: p.team || null, birth: p.birth_date || null,
         rank: p.search_rank ?? null, rookieYear: Number(p.metadata?.rookie_year) || null, college: p.college || null, espnId: p.espn_id || null });
     }
-    await idbSet('players2', { at: Date.now(), list });
-    return list;
+    await idbSet('players3', { at: Date.now(), list, extra });
+    return withExtra({ list, extra });
   } catch (e) {
-    if (cached) return cached.list;
+    if (cached) return withExtra(cached);
     throw e;
   }
 }
