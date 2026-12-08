@@ -1,0 +1,655 @@
+{
+ "year": 2027,
+ "source": "PFF Big Board 2027 (Thanksgiving Top 300), updated Nov 24, 2026, entered by hand from the page",
+ "url": "https://www.pff.com/draft/big-board",
+ "players": [
+  {
+   "rank": 1,
+   "name": "Jeremiah Smith",
+   "pos": "WR",
+   "grade": 93.4
+  },
+  {
+   "rank": 5,
+   "name": "Drew Mestemaker",
+   "pos": "QB",
+   "grade": 79.2
+  },
+  {
+   "rank": 6,
+   "name": "Charlie Becker",
+   "pos": "WR",
+   "grade": 90.8
+  },
+  {
+   "rank": 10,
+   "name": "Austin Simmons",
+   "pos": "QB",
+   "grade": 86.1
+  },
+  {
+   "rank": 12,
+   "name": "Jadan Baugh",
+   "pos": "RB",
+   "grade": 85.2
+  },
+  {
+   "rank": 14,
+   "name": "Arch Manning",
+   "pos": "QB",
+   "grade": 70.5
+  },
+  {
+   "rank": 19,
+   "name": "Dante Moore",
+   "pos": "QB",
+   "grade": 80.3
+  },
+  {
+   "rank": 22,
+   "name": "Luke Reynolds",
+   "pos": "TE",
+   "grade": 84.5
+  },
+  {
+   "rank": 23,
+   "name": "CJ Carr",
+   "pos": "QB",
+   "grade": 89.8
+  },
+  {
+   "rank": 25,
+   "name": "Cam Coleman",
+   "pos": "WR",
+   "grade": 66.5
+  },
+  {
+   "rank": 27,
+   "name": "Trey'Dez Green",
+   "pos": "TE",
+   "grade": 68.8
+  },
+  {
+   "rank": 32,
+   "name": "KJ Duff",
+   "pos": "WR",
+   "grade": 84.6
+  },
+  {
+   "rank": 34,
+   "name": "Jamari Johnson",
+   "pos": "TE",
+   "grade": 71.4
+  },
+  {
+   "rank": 36,
+   "name": "Trinidad Chambliss",
+   "pos": "QB",
+   "grade": 87.1
+  },
+  {
+   "rank": 38,
+   "name": "Darian Mensah",
+   "pos": "QB",
+   "grade": 92.0
+  },
+  {
+   "rank": 40,
+   "name": "Nick Marsh",
+   "pos": "WR",
+   "grade": 76.7
+  },
+  {
+   "rank": 41,
+   "name": "LaNorris Sellers",
+   "pos": "QB",
+   "grade": 71.9
+  },
+  {
+   "rank": 43,
+   "name": "Reed Harris",
+   "pos": "WR",
+   "grade": 88.1
+  },
+  {
+   "rank": 47,
+   "name": "Kewan Lacy",
+   "pos": "RB",
+   "grade": 77.1
+  },
+  {
+   "rank": 48,
+   "name": "Jackson Harris",
+   "pos": "WR",
+   "grade": 85.0
+  },
+  {
+   "rank": 50,
+   "name": "Deuce Alexander",
+   "pos": "WR",
+   "grade": 73.2
+  },
+  {
+   "rank": 57,
+   "name": "Jayden Maiava",
+   "pos": "QB",
+   "grade": 82.3
+  },
+  {
+   "rank": 58,
+   "name": "Ahmad Hardy",
+   "pos": "RB",
+   "grade": 53.2
+  },
+  {
+   "rank": 69,
+   "name": "Wyatt Young",
+   "pos": "WR",
+   "grade": 82.0
+  },
+  {
+   "rank": 76,
+   "name": "Junior Sherrill",
+   "pos": "WR",
+   "grade": 75.9
+  },
+  {
+   "rank": 78,
+   "name": "Isaac Brown",
+   "pos": "RB",
+   "grade": 79.9
+  },
+  {
+   "rank": 79,
+   "name": "Amare Thomas",
+   "pos": "WR",
+   "grade": 81.3
+  },
+  {
+   "rank": 82,
+   "name": "Ryan Coleman-Williams",
+   "pos": "WR",
+   "grade": 69.7
+  },
+  {
+   "rank": 89,
+   "name": "Mike Matthews",
+   "pos": "WR",
+   "grade": 71.5
+  },
+  {
+   "rank": 97,
+   "name": "Bryant Wesco Jr.",
+   "pos": "WR",
+   "grade": 67.1
+  },
+  {
+   "rank": 98,
+   "name": "Duce Robinson",
+   "pos": "WR",
+   "grade": 67.0
+  },
+  {
+   "rank": 99,
+   "name": "Ryan Wingo",
+   "pos": "WR",
+   "grade": 70.7
+  },
+  {
+   "rank": 100,
+   "name": "Omarion Miller",
+   "pos": "WR",
+   "grade": 62.1
+  },
+  {
+   "rank": 101,
+   "name": "Mario Craver",
+   "pos": "WR",
+   "grade": 67.6
+  },
+  {
+   "rank": 108,
+   "name": "Terrance Carter Jr.",
+   "pos": "TE",
+   "grade": 70.9
+  },
+  {
+   "rank": 115,
+   "name": "Brendan Sorsby",
+   "pos": "QB",
+   "grade": null
+  },
+  {
+   "rank": 116,
+   "name": "Wayshawn Parker",
+   "pos": "RB",
+   "grade": 87.8
+  },
+  {
+   "rank": 119,
+   "name": "DeSean Bishop",
+   "pos": "RB",
+   "grade": 88.3
+  },
+  {
+   "rank": 122,
+   "name": "Turbo Richard",
+   "pos": "RB",
+   "grade": 84.2
+  },
+  {
+   "rank": 127,
+   "name": "LJ Martin",
+   "pos": "RB",
+   "grade": 86.1
+  },
+  {
+   "rank": 130,
+   "name": "J'Koby Williams",
+   "pos": "RB",
+   "grade": 83.2
+  },
+  {
+   "rank": 132,
+   "name": "Fluff Bothwell",
+   "pos": "RB",
+   "grade": 84.9
+  },
+  {
+   "rank": 133,
+   "name": "Jelani Thurman",
+   "pos": "TE",
+   "grade": 84.0
+  },
+  {
+   "rank": 134,
+   "name": "Nate Frazier",
+   "pos": "RB",
+   "grade": 84.7
+  },
+  {
+   "rank": 136,
+   "name": "Chris Marshall",
+   "pos": "WR",
+   "grade": 82.6
+  },
+  {
+   "rank": 141,
+   "name": "Mark Fletcher Jr.",
+   "pos": "RB",
+   "grade": 85.6
+  },
+  {
+   "rank": 143,
+   "name": "Justice Haynes",
+   "pos": "RB",
+   "grade": 78.5
+  },
+  {
+   "rank": 147,
+   "name": "Eli Finley",
+   "pos": "TE",
+   "grade": 84.0
+  },
+  {
+   "rank": 152,
+   "name": "Que'Sean Brown",
+   "pos": "WR",
+   "grade": 78.6
+  },
+  {
+   "rank": 161,
+   "name": "Keyjuan Brown",
+   "pos": "RB",
+   "grade": 81.8
+  },
+  {
+   "rank": 167,
+   "name": "Cam Cook",
+   "pos": "RB",
+   "grade": 78.0
+  },
+  {
+   "rank": 170,
+   "name": "Antwan Raymond",
+   "pos": "RB",
+   "grade": 73.8
+  },
+  {
+   "rank": 177,
+   "name": "Charles Pierre Jr.",
+   "pos": "RB",
+   "grade": 75.5
+  },
+  {
+   "rank": 178,
+   "name": "Jordan Dwyer",
+   "pos": "WR",
+   "grade": 74.2
+  },
+  {
+   "rank": 185,
+   "name": "Isaiah Sategna III",
+   "pos": "WR",
+   "grade": 74.5
+  },
+  {
+   "rank": 186,
+   "name": "Lawson Luckie",
+   "pos": "TE",
+   "grade": 74.1
+  },
+  {
+   "rank": 187,
+   "name": "Cayden Lee",
+   "pos": "WR",
+   "grade": 89.8
+  },
+  {
+   "rank": 193,
+   "name": "Cooper Barkate",
+   "pos": "WR",
+   "grade": 77.2
+  },
+  {
+   "rank": 196,
+   "name": "Jordan Faison",
+   "pos": "WR",
+   "grade": 78.5
+  },
+  {
+   "rank": 198,
+   "name": "Raleek Brown",
+   "pos": "RB",
+   "grade": 73.2
+  },
+  {
+   "rank": 201,
+   "name": "Kenny Johnson",
+   "pos": "WR",
+   "grade": 75.6
+  },
+  {
+   "rank": 202,
+   "name": "Jaden Craig",
+   "pos": "QB",
+   "grade": 77.9
+  },
+  {
+   "rank": 204,
+   "name": "Hollywood Smothers",
+   "pos": "RB",
+   "grade": 73.2
+  },
+  {
+   "rank": 208,
+   "name": "Jeremiah Hasley",
+   "pos": "TE",
+   "grade": 73.6
+  },
+  {
+   "rank": 209,
+   "name": "Sam Leavitt",
+   "pos": "QB",
+   "grade": 86.6
+  },
+  {
+   "rank": 210,
+   "name": "Darius Taylor",
+   "pos": "RB",
+   "grade": 77.0
+  },
+  {
+   "rank": 214,
+   "name": "Nico Iamaleava",
+   "pos": "QB",
+   "grade": 57.6
+  },
+  {
+   "rank": 216,
+   "name": "Jamal Roberts",
+   "pos": "RB",
+   "grade": 71.6
+  },
+  {
+   "rank": 220,
+   "name": "Josh Hoover",
+   "pos": "QB",
+   "grade": 80.0
+  },
+  {
+   "rank": 221,
+   "name": "Anthony Evans III",
+   "pos": "WR",
+   "grade": 73.8
+  },
+  {
+   "rank": 226,
+   "name": "Patrick Overmyer",
+   "pos": "TE",
+   "grade": 69.2
+  },
+  {
+   "rank": 230,
+   "name": "Beau Sparks",
+   "pos": "WR",
+   "grade": 76.0
+  },
+  {
+   "rank": 231,
+   "name": "Garrett Oakley",
+   "pos": "TE",
+   "grade": 71.5
+  },
+  {
+   "rank": 233,
+   "name": "Griffin Wilde",
+   "pos": "WR",
+   "grade": 78.9
+  },
+  {
+   "rank": 234,
+   "name": "Peter Clarke",
+   "pos": "TE",
+   "grade": 68.6
+  },
+  {
+   "rank": 240,
+   "name": "Lincoln Kienholz",
+   "pos": "QB",
+   "grade": 84.5
+  },
+  {
+   "rank": 242,
+   "name": "Conner Weigman",
+   "pos": "QB",
+   "grade": 81.4
+  },
+  {
+   "rank": 244,
+   "name": "Trell Harris",
+   "pos": "WR",
+   "grade": 67.3
+  },
+  {
+   "rank": 246,
+   "name": "Devon Dampier",
+   "pos": "QB",
+   "grade": 91.7
+  },
+  {
+   "rank": 247,
+   "name": "Carlos Hernandez",
+   "pos": "WR",
+   "grade": 90.1
+  },
+  {
+   "rank": 248,
+   "name": "Evan Stewart",
+   "pos": "WR",
+   "grade": 64.5
+  },
+  {
+   "rank": 251,
+   "name": "Jeremiah McClellan",
+   "pos": "WR",
+   "grade": 64.6
+  },
+  {
+   "rank": 257,
+   "name": "Ian Strong",
+   "pos": "WR",
+   "grade": 63.6
+  },
+  {
+   "rank": 259,
+   "name": "John Mateer",
+   "pos": "QB",
+   "grade": 68.3
+  },
+  {
+   "rank": 260,
+   "name": "Drake Lindsey",
+   "pos": "QB",
+   "grade": 67.7
+  },
+  {
+   "rank": 263,
+   "name": "Isaiah Horton",
+   "pos": "WR",
+   "grade": 60.4
+  },
+  {
+   "rank": 265,
+   "name": "T.J. Moore",
+   "pos": "WR",
+   "grade": 63.2
+  },
+  {
+   "rank": 270,
+   "name": "Aidan Chiles",
+   "pos": "QB",
+   "grade": 87.1
+  },
+  {
+   "rank": 271,
+   "name": "Benjamin Brahmer",
+   "pos": "TE",
+   "grade": 63.7
+  },
+  {
+   "rank": 274,
+   "name": "Nyck Harbor",
+   "pos": "WR",
+   "grade": 60.2
+  },
+  {
+   "rank": 277,
+   "name": "Jordan Cooke",
+   "pos": "QB",
+   "grade": 74.5
+  },
+  {
+   "rank": 280,
+   "name": "Gunner Stockton",
+   "pos": "QB",
+   "grade": 92.6
+  },
+  {
+   "rank": 281,
+   "name": "Gio Lopez",
+   "pos": "QB",
+   "grade": 91.7
+  },
+  {
+   "rank": 284,
+   "name": "Jaden Platt",
+   "pos": "TE",
+   "grade": 60.3
+  },
+  {
+   "rank": 285,
+   "name": "Andrew Rappleyea",
+   "pos": "TE",
+   "grade": 58.7
+  },
+  {
+   "rank": 288,
+   "name": "Thomas Castellanos",
+   "pos": "QB",
+   "grade": 74.0
+  },
+  {
+   "rank": 291,
+   "name": "Eric Singleton Jr.",
+   "pos": "WR",
+   "grade": 58.6
+  },
+  {
+   "rank": 292,
+   "name": "Gabe Burkle",
+   "pos": "TE",
+   "grade": 48.3
+  },
+  {
+   "rank": 293,
+   "name": "Chris Corbo",
+   "pos": "TE",
+   "grade": 55.8
+  },
+  {
+   "rank": 294,
+   "name": "Brody Foley",
+   "pos": "TE",
+   "grade": 52.5
+  },
+  {
+   "rank": 295,
+   "name": "Louis Brown IV",
+   "pos": "WR",
+   "grade": 63.4
+  },
+  {
+   "rank": 296,
+   "name": "Dylan Wade",
+   "pos": "TE",
+   "grade": 45.9
+  },
+  {
+   "rank": 313,
+   "name": "Pat McQuaide",
+   "pos": "QB",
+   "grade": 87.6
+  },
+  {
+   "rank": 314,
+   "name": "Beau Brungard",
+   "pos": "QB",
+   "grade": 93.6
+  },
+  {
+   "rank": 315,
+   "name": "Eli Gillman",
+   "pos": "RB",
+   "grade": 83.7
+  },
+  {
+   "rank": 316,
+   "name": "Lynn Wyche-El",
+   "pos": "WR",
+   "grade": 91.5
+  },
+  {
+   "rank": 317,
+   "name": "Joshua Acord",
+   "pos": "TE",
+   "grade": 89.0
+  },
+  {
+   "rank": 318,
+   "name": "Marquis Willis",
+   "pos": "WR",
+   "grade": 84.7
+  }
+ ]
+}
