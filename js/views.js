@@ -136,7 +136,7 @@ export async function dataSource(year) {
       const v = r[k], fz = FROZEN[k] || '';
       switch (k) {
         case 'slot': return td(r.slot, `c ${fz}${round < 0 ? ' udfa' : ''}`, round >= 0 ? roundBg(round + 1) : '');
-        case 'name': return td(withFace(esc(r.name), r.espnId, !!r.team) + (r.added ? `<span class="x"${on({ click: () => model.removePlayer(year, r.key) })} title="Remove row">×</span>` : ''), fz);
+        case 'name': return td((r.added ? `<span class="x"${on({ click: () => model.removePlayer(year, r.key) })} title="Remove row">×</span>` : '') + withFace(esc(r.name), r.espnId, !!r.team), fz);
         case 'pos': return r.locked ? td(esc(v), fz) : td(esc(v), `${fz} edit${r.edited.has('pos') ? ' ovr' : ''}`, '', on({ value: v || '', commit: t => model.setCell(year, r.key, 'pos', t.trim().toUpperCase()) }));
         case 'team': return r.locked ? td(withLogo(esc(v), v), `b c ${fz}`, teamStyle(v)) : td(withLogo(esc(v), v), `b c ${fz} edit${r.edited.has('team') ? ' ovr' : ''}`, teamStyle(v), on({ value: v || '', list: TEAM_LIST, commit: set(r, 'team') }));
         case 'college': return collegeTd(r.college, fz, true);
