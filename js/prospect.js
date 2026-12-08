@@ -24,9 +24,9 @@ export const MODEL_WEIGHTS = Object.assign({}, ...MODEL_CATS.map(c => c.inner));
 export const CAT_WEIGHTS = Object.fromEntries(MODEL_CATS.map(c => [c.key, c.weight]));
 export const MODEL_HELP = {
   capital: 'Expected career value of the NFL draft slot for this position (nflverse draft history 2000-2021, smoothed). 1-QB league, so quarterbacks are discounted. Uses the ESPN rank as a projected slot before the draft.',
-  prod: 'College fantasy points per team game, share of the offense and efficiency, over the last three seasons (recent seasons count more), as a percentile of every prospect in the pool.',
+  prod: 'College fantasy points per team game, share of the offense and efficiency, as a percentile of every prospect in the pool. The last season counts most (65 / 22 / 13), unless he was hurt in it (then rates are per game played and the season counts half); seasons spent on the bench are ignored.',
   comp: 'Production weighted by opponent quality (opponent win %), production against winning teams, and strength of schedule. Built from ESPN game logs of the last two seasons.',
-  avail: 'Games played vs. team games over the last three college seasons. Missed time is the injury signal.',
+  avail: 'Share of team games played over the last three college seasons (recent seasons count more). Bench years with little playing time are ignored, so only real missed time counts.',
   ras: 'Own RAS-style score: size, speed, explosion and agility percentiles against every same-position combine since 2000 (nflverse). Blank until the player has combine numbers.',
   agePts: 'Age on draft day against the ages of drafted players at the position. Younger scores higher. Estimated from college class year when ESPN has no birthday.',
   ppr: 'PPR fit: catches per team game (RB / WR / TE) or rushing yards per game (QB, dual-threat value), as a percentile of the pool.',
@@ -60,35 +60,49 @@ export const quantiles = arr => {
 
 /* ---------- college production ---------- */
 
-const SEASON_W = [0.5, 0.3, 0.2];
-const wavg = (seasons, f) => {
-  let s = 0, w = 0;
-  seasons.slice(0, 3).forEach((x, i) => { const v = f(x); if (finite(v)) { s += v * SEASON_W[i]; w += SEASON_W[i]; } });
-  return w ? s / w : null;
-};
+// The last season matters most (65 / 22 / 13), unless the player was hurt in it:
+//  - hurt: missed 30%+ of team games but produced like a starter when on the field. His rates are per game played
+//    and the season counts half, so an injury year doesn't sink him or crown him.
+//  - not a factor: an earlier season spent on the bench (few games, little output) says nothing about ability and is left out,
+//    so a late bloomer isn't averaged down by years he never got a chance.
+const SEASON_W = [0.65, 0.22, 0.13];
+const roleMin = pos => (pos === 'QB' ? 10 : 6);   // PPR per game played that marks a starter-level role
+const playedPg = x => (x.gp ? x.ppr / x.gp : 0);
+const share = x => (x.teamGp ? x.gp / x.teamGp : 1);
+const isHurt = (x, pos) => share(x) < 0.7 && playedPg(x) >= roleMin(pos);
+const isBench = (x, i, pos) => i > 0 && share(x) < 0.5 && playedPg(x) < roleMin(pos);
+const seasonW = (x, i, pos) => (isBench(x, i, pos) ? 0 : SEASON_W[i] * (isHurt(x, pos) ? 0.5 : 1));
 const per = (n, d) => (d > 0 ? n / d : null);
 
 // The raw measurements a prospect is scored on. Higher is better for every one.
 export function metrics(p) {
-  const S = p.seasons || [];
-  const g = x => x.teamGp || x.gp || 1;
+  const S = (p.seasons || []).slice(0, 3);
+  const wavg = f => {
+    let s = 0, w = 0;
+    S.forEach((x, i) => { const v = f(x), sw = seasonW(x, i, p.pos); if (finite(v) && sw > 0) { s += v * sw; w += sw; } });
+    return w ? s / w : null;
+  };
+  // Per team game, or per game played for a season lost to injury.
+  const g = x => (isHurt(x, p.pos) ? x.gp : x.teamGp || x.gp || 1);
   const m = {};
-  m.ppg = wavg(S, x => per(x.ppr, g(x)));
-  m.recPg = wavg(S, x => per(x.rec.n, g(x)));
-  m.rushPg = wavg(S, x => per(x.rush.yds, g(x)));
-  m.tdPg = wavg(S, x => per(x.rush.td + x.rec.td + x.pass.td, g(x)));
+  m.ppg = wavg(x => per(x.ppr, g(x)));
+  m.recPg = wavg(x => per(x.rec.n, g(x)));
+  m.rushPg = wavg(x => per(x.rush.yds, g(x)));
+  m.tdPg = wavg(x => per(x.rush.td + x.rec.td + x.pass.td, g(x)));
   if (p.pos === 'QB') {
-    m.eff = wavg(S, x => per(x.pass.yds + 20 * x.pass.td - 45 * x.pass.int, x.pass.att)); // adjusted yards per attempt
-    m.share = wavg(S, x => per(x.pass.cmp, x.pass.att));                                  // completion %
+    m.eff = wavg(x => per(x.pass.yds + 20 * x.pass.td - 45 * x.pass.int, x.pass.att)); // adjusted yards per attempt
+    m.share = wavg(x => per(x.pass.cmp, x.pass.att));                                  // completion %
   } else if (p.pos === 'RB') {
-    m.eff = wavg(S, x => per(x.rush.yds, x.rush.att));
-    m.share = wavg(S, x => x.team ? per(x.rush.yds + x.rec.yds, x.team.rushYds + x.team.passYds) : null);
+    m.eff = wavg(x => per(x.rush.yds, x.rush.att));
+    m.share = wavg(x => x.team ? per(x.rush.yds + x.rec.yds, x.team.rushYds + x.team.passYds) : null);
   } else {
-    m.eff = wavg(S, x => x.team ? per(x.rec.yds, x.team.pass) : null);                    // receiving yards per team pass attempt
-    m.share = wavg(S, x => x.team ? per(x.rec.yds, x.team.recYds) : null);
+    m.eff = wavg(x => x.team ? per(x.rec.yds, x.team.pass) : null);                    // receiving yards per team pass attempt
+    m.share = wavg(x => x.team ? per(x.rec.yds, x.team.recYds) : null);
   }
-  const gp = S.slice(0, 3).reduce((a, x) => a + x.gp, 0), tg = S.slice(0, 3).reduce((a, x) => a + (x.teamGp || x.gp), 0);
-  m.availRate = tg ? gp / tg : null;
+  // Availability: share of team games played, weighted like production, ignoring bench years.
+  let aw = 0, as = 0;
+  S.forEach((x, i) => { if (!isBench(x, i, p.pos)) { aw += SEASON_W[i]; as += SEASON_W[i] * share(x); } });
+  m.availRate = aw ? as / aw : null;
   // Competition: every game weighted by the opponent's win %, and production against winning teams.
   const gl = (p.games || []).filter(x => x.gp > 0);
   const ow = x => (x.oppPct ?? 0.2);
