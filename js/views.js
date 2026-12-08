@@ -2,6 +2,7 @@
 // register a handler here and carry its id; app.js wires the events.
 import { state, current, leagueFor, ownerStyle, loadMatchups, upcomingClass } from './data.js';
 import * as model from './model.js';
+import * as store from './store.js';
 import { MODEL_KEYS, MODEL_CATS, MODEL_LABELS, MODEL_SHORT, MODEL_HELP } from './prospect.js';
 import { esc, norm, isNum, num, fixed, loose, pct, usDate, isoDate, scale2, scale3, teamStyle, yy, TEAM_NAME, withFace, withLogo, ui, collegeCell } from './util.js';
 
@@ -223,6 +224,57 @@ const ordinal = n => `${n}${['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 1
 const RULE_BG = r => (r === 'Champion' ? '#93c47d' : r === 'Toilet Bowl Loser' ? '#e06666' : /excluding champion/.test(r) ? '#d9ead3' : /non-toilet/.test(r) ? '#ffe599' : '#f4cccc');
 const ROUND_FILL = ['#b7e1cd', '#ffe599', '#f4c7c3', '#efefef', '#cfe2f3', '#d9d2e9'];
 
+
+/* ---- League payouts (rulebook section 10): buy-in, pool, payout options, rounding ---- */
+const PAYOUT_OPTIONS = [
+  { champ: 65, second: 20, third: 10, pf: 5, weekly: 0, note: 'Champion 65 · Runner-up 20 · Third 10 · Most PF 5' },
+  { champ: 85, second: 10, third: 5, pf: 0, weekly: 0, note: 'Champion 85 · Runner-up 10 · Third 5' },
+  { champ: 65, second: 10, third: 5, pf: 5, weekly: 1, note: 'Weekly high scorer 1% per week' },
+  { champ: 70, second: 10, third: 0, pf: 5, weekly: 1, note: 'Weekly high scorer 1% per week' },
+  { champ: 60, second: 10, third: 5, pf: 0, weekly: 5 / 3, note: 'Weekly high scorer 1⅔% per week' },
+  { champ: 60, second: 10, third: 0, pf: 0, weekly: 2, note: 'Weekly high scorer 2% per week (weeks 1-15)' },
+];
+const BUYIN_SCHEDULE = [['2027-28', 40], ['2028-29', 50], ['2029-30', 65], ['2030-31', 80], ['2031-32', 100], ['2032-33', 120], ['2033-34', 140], ['2034-35', 155], ['2035-36', 175], ['2036-37', 200]];
+const tenth = v => Math.round(v * 10) / 10;                       // payouts are rounded to a tenth of a dollar
+const usd = v => (v < 0 ? '−' : '') + `$${Math.abs(Math.round(v * 100) / 100).toFixed(Number.isInteger(v) ? 0 : Number.isInteger(Math.round(v * 10) / 10) && Math.abs(v * 10 - Math.round(v * 10)) < 1e-9 ? 1 : 2)}`;
+// What each place pays for a pool; whatever rounding leaves over goes to the champion (rule 10.g).
+export function payouts(opt, pool, weeks) {
+  const o = PAYOUT_OPTIONS[opt];
+  const paid = { champ: tenth(pool * o.champ / 100), second: tenth(pool * o.second / 100), third: tenth(pool * o.third / 100), pf: tenth(pool * o.pf / 100), week: tenth(pool * o.weekly / 100) };
+  const total = paid.champ + paid.second + paid.third + paid.pf + paid.week * weeks;
+  const left = tenth(pool - total);
+  return { o, paid, total, left, champ: tenth(paid.champ + left) };
+}
+function payoutRows(year) {
+  const lg = current(), teams = lg.league.total_rosters || 10, weeks = (lg.league.settings.playoff_week_start || 16) - 1;
+  const buyin = Number(store.get(['payout', year, 'buyin'], 0)) || 0, opt = Math.min(PAYOUT_OPTIONS.length - 1, Math.max(0, Number(store.get(['payout', year, 'option'], 0)) || 0));
+  const pool = buyin * teams, P = payouts(opt, pool, weeks), o = P.o, season = `${year}-${String(year + 1).slice(2)}`;
+  const sug = BUYIN_SCHEDULE.find(x => x[0] === season);
+  const c = (html, span, cls = '', style = '', extra = '') => td(html, cls, style, ` colspan="${span}"${extra}`);
+  const lab = (t, cls = '') => c(t, 2, `b ${cls}`.trim());
+  const rows = [];
+  rows.push(c(`League Payouts — ${season} season <span class="note">(buy-ins start with 2027-28; $0 until then)</span>`, 7, 'b c', 'background:#d9ead3'));
+  rows.push(lab('Buy-in per team') + c(usd(buyin), 2, 'r edit b', '', on({ value: String(buyin), commit: t => { const v = num(t.replace('$', '')); return v == null || v < 0 ? null : ['payout', year, 'buyin', v]; } })) + c(sug ? `Rulebook schedule suggests ${usd(sug[1])} for ${season}. Due before the rookie draft.` : 'Rulebook schedule starts at $40 for 2027-28', 3, 'note clip'));
+  rows.push(lab('Prize pool') + c(usd(pool), 2, 'r b') + c(`${usd(buyin)} × ${teams} teams`, 3, 'note'));
+  rows.push(lab('Payout option') + c(`Option ${opt + 1}`, 2, 'c b click', 'background:#fff2cc', on({ click: () => store.set(['payout', year, 'option'], (opt + 1) % PAYOUT_OPTIONS.length) })) + c(`${esc(o.note)} <span class="note">(click to switch)</span>`, 3, 'clip'));
+  rows.push(c('Place', 2, 'b c') + c('Share', 2, 'b c') + c('Pays', 3, 'b c'));
+  const place = (name, pct, amount, detail = '') => c(name, 2) + c(`${Number(pct.toFixed(2))}%`, 2, 'r') + c(`${usd(amount)}${detail}`, 3, 'r');
+  rows.push(place('Champion', o.champ, P.champ, P.left ? ` <span class="note">(incl. ${usd(P.left)} rounding)</span>` : ''));
+  rows.push(place('Runner-up', o.second, P.paid.second));
+  rows.push(place('Third place', o.third, P.paid.third));
+  rows.push(place('Most PF (regular season)', o.pf, P.paid.pf));
+  rows.push(place(`Weekly high scorer × ${weeks}`, o.weekly * weeks, P.paid.week * weeks, ` <span class="note">(${usd(P.paid.week)} a week)</span>`));
+  rows.push(lab('Total paid') + c(`${Number((o.champ + o.second + o.third + o.pf + o.weekly * weeks).toFixed(2))}%`, 2, 'r b') + c(usd(P.total + P.left), 3, 'r b'));
+  rows.push(c('All payout options (share of the pool)', 7, 'b c', 'background:#efefef'));
+  rows.push(lab('Option') + td('Champ', 'b c') + td('2nd', 'b c') + td('3rd', 'b c') + td('Most PF', 'b c') + td('Weekly high scorer', 'b c'));
+  PAYOUT_OPTIONS.forEach((x, i) => rows.push(c(`Option ${i + 1}`, 2, i === opt ? 'b' : '', i === opt ? 'background:#fff2cc' : '') + td(`${x.champ}%`, 'r') + td(x.second ? `${x.second}%` : '', 'r') + td(x.third ? `${x.third}%` : '', 'r') + td(x.pf ? `${x.pf}%` : '', 'r') + td(x.weekly ? `${Number(x.weekly.toFixed(2))}% a week (${Number((x.weekly * weeks).toFixed(1))}% in all)` : '', 'clip')));
+  rows.push(c('Payouts round to a tenth of a dollar; leftovers go to the champion. Ties split evenly, extra dollars to random tied teams (SleeperSafe).', 7, 'note'));
+  rows.push(c('No refunds after the rookie draft; unpaid teams cannot draft or trade. Trading your own future 1st needs a ⅛ buy-in deposit.', 7, 'note'));
+  rows.push(c('Suggested buy-ins, 2027-28 to 2036-37 (the commissioner can move it ±25%):', 7, 'b c', 'background:#efefef'));
+  for (let i = 0; i < 5; i++) { const a = BUYIN_SCHEDULE[i], b = BUYIN_SCHEDULE[i + 5]; rows.push(c(a[0], 2) + c(usd(a[1]), 2, 'r') + c(b[0], 1, '') + c(usd(b[1]), 2, 'r')); }
+  return rows;
+}
+
 export function draftOrderView(year) {
   const o = model.draftOrder(year), future = year >= upcomingClass() ? model.futureOwnership(year) : [];
   const basis = o.basis, rules = basis?.order || [];
@@ -234,13 +286,14 @@ export function draftOrderView(year) {
   const head = `<tr class="frozen"><td class="b c" colspan="3">Pick Ownership <span class="note">updated ${state.loadedAt ? state.loadedAt.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''}</span></td><td class="fz"></td><td class="b c" colspan="3">Current Pick Order${o.projected ? ' <span class="note">(projected)</span>' : ''}</td>${ruleHead}${future.map(f => `${gap}<td class="b c" colspan="3">${yy(f.season)} Pick Ownership</td>`).join('')}</tr>
     <tr class="frozen hdr">${td('Round', 'b c')}${td('Owner', 'b c')}${td('Original', 'b c')}<td class="fz"></td>${td('Pick', 'b c')}${td('Owner', 'b c')}${td('Original', 'b c')}${ruleCols}${future.map(() => `${gap}${td('Round', 'b c')}${td('Owner', 'b c')}${td('Original', 'b c')}`).join('')}</tr>`;
   // When Sleeper already has the real order, flag any slot where it differs from what the rule gives.
+  const pay = basis ? payoutRows(year) : [];
   const body = o.picks.map((p, i) => {
     const end = p.slot === o.teams && p.round < o.rounds ? ' dbl' : '';
     const fill = ROUND_FILL[(p.round - 1) % ROUND_FILL.length];
     let rule = '';
     if (basis) {
       const r = rules[i];
-      if (!r) rule = gap + td().repeat(7);
+      if (!r) rule = gap + (pay[i - 11] ?? td().repeat(7));
       else {
         const off = !o.projected && o.picks[i].original !== r.name;
         rule = gap + td(`1.${String(i + 1).padStart(2, '0')}`, 'c', roundBg(1)) + owner(r.name, off ? 'i' : '') + td(r.seed, 'c') + td(`${r.wins}-${r.losses}${r.ties ? `-${r.ties}` : ''}`, 'c')
