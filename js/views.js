@@ -73,7 +73,7 @@ const SCALED = new Set([...model.RATING_KEYS, 'avgAll', 'weighted']);
 const NUM_EDIT = new Set(['adrian', 'sleeper', 'ktc', 'value', 'floor', 'ceiling', 'room', 'skill', 'news', 'year1', 'year2', 'ppr', 'capital', 'injury', 'ras', 'grade', 'bonus', 'posNeed']);
 const TWO_DP = new Set(['ageRate', 'ras', 'grade', 'avgAll', 'weighted']);
 const FROZEN = { slot: 'fc', name: 'fc fcm', pos: 'fc', team: 'fc', college: 'fc', nflPick: 'fc fend' };
-const SORT_BASE = ['adrian', 'sleeper', 'ktc', 'diff', 'avg'];
+const SORT_BASE = ['adrian', 'sleeper', 'ktc', 'diff', 'avg', 'nflPick', 'team', 'pos'];
 const SORT_LEGACY = ['value', 'floor', 'ceiling', 'room', 'skill', 'age', 'ageRate', 'news', 'year1', 'year2', 'ppr', 'capital', 'injury', 'ras', 'grade', 'bonus', 'posNeed', 'avgAll', 'weighted'];
 const SORT_MODEL = ['weighted', 'avgAll', ...MODEL_CATS.filter(c => c.key !== 'scout').map(c => `c_${c.key}`), ...MODEL_KEYS, 'age'];
 export const sortables = year => [...SORT_BASE, ...(model.isModelClass(year) ? SORT_MODEL : SORT_LEGACY)];
