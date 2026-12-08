@@ -228,3 +228,30 @@ body { margin: 0; display: flex; flex-direction: column; background: #fff; color
 .tdest { font: inherit; font-size: 12px; max-width: 130px; }
 .rmteam { padding: 0 6px; border-radius: 50%; margin-left: auto; }
 
+
+/* power rankings, standings and rules */
+.lgp, .rules { font: 14px Arial, sans-serif; color: #1f1f1f; }
+.lgp h2, .rmain h2 { margin: 0 0 4px; font-size: 18px; }
+.lgp select { font: inherit; margin: 6px 0 10px; }
+.lgt { border-collapse: collapse; margin-top: 8px; width: 100%; max-width: 1100px; }
+.lgt th, .lgt td { text-align: left; padding: 6px 10px; border-bottom: 1px solid #e1e3e1; white-space: nowrap; }
+.lgt th { font-size: 12px; color: #5f6368; text-transform: uppercase; background: #f8f9fa; }
+.lgt td.rk { font-weight: 700; width: 28px; }
+.lgt .own { padding: 2px 8px; border-radius: 10px; font-weight: 600; }
+.lgt .bar { display: inline-block; width: 70px; height: 8px; background: #e8eaed; border-radius: 4px; vertical-align: middle; overflow: hidden; }
+.lgt .bar i { display: block; height: 100%; background: #1a73e8; }
+.lgt td.path { color: #5f6368; font-size: 12px; }
+.lgp .up { color: #188038; } .lgp .dn { color: #c5221f; }
+.rules { display: flex; gap: 24px; align-items: flex-start; }
+.rtoc { width: 230px; flex: none; position: sticky; top: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.rtoc h3 { margin: 0 0 6px; } .rtoc a { color: #1a73e8; text-decoration: none; } .rtoc a:hover { text-decoration: underline; }
+.rmain { flex: 1; min-width: 0; max-width: 880px; }
+.rhead { display: flex; flex-wrap: wrap; gap: 6px 16px; color: #5f6368; font-size: 12px; margin: 6px 0 10px; }
+.rsearch { width: 100%; box-sizing: border-box; font: inherit; padding: 8px 12px; border: 1px solid #c4c7c5; border-radius: 6px; margin-bottom: 8px; }
+.rsec h3 { margin: 18px 0 6px; padding-top: 8px; border-top: 1px solid #e1e3e1; }
+.rsec .rn { display: inline-block; min-width: 22px; text-align: center; background: #e8f0fe; color: #1a73e8; border-radius: 4px; }
+.rl { margin: 4px 0; line-height: 1.45; } .rl.d1 { margin-left: 0; } .rl.d2 { margin-left: 22px; color: #3c4043; } .rl.d3 { margin-left: 44px; color: #3c4043; }
+.rid { display: inline-block; min-width: 34px; margin-right: 8px; font-size: 11px; font-weight: 700; color: #1a73e8; text-decoration: none; background: #f1f3f4; border-radius: 4px; padding: 0 5px; }
+.rflash { animation: rflash 2.4s ease-out; } @keyframes rflash { 0%, 60% { background: #fff3a3; } 100% { background: transparent; } }
+.rlink { color: #1a73e8; } mark { background: #fff3a3; }
+@media (max-width: 1000px) { .rules { flex-direction: column; } .rtoc { position: static; width: auto; flex-direction: row; flex-wrap: wrap; } .lgt { display: block; overflow-x: auto; } }

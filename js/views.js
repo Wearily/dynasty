@@ -1,5 +1,6 @@
 // Each view returns the HTML of one sheet (a <table class="waffle">). Editable and clickable cells
 // register a handler here and carry its id; app.js wires the events.
+import { ruleLink } from './rules.js';
 import { state, current, leagueFor, ownerStyle, loadMatchups, upcomingClass } from './data.js';
 import * as model from './model.js';
 import * as store from './store.js';
@@ -253,7 +254,7 @@ function payoutRows(year) {
   const c = (html, span, cls = '', style = '', extra = '') => td(html, cls, style, ` colspan="${span}"${extra}`);
   const lab = (t, cls = '') => c(t, 2, `b ${cls}`.trim());
   const rows = [];
-  rows.push(c(`League Payouts — ${season} season <span class="note">(buy-ins start with 2027-28; $0 until then)</span>`, 7, 'b c', 'background:#d9ead3'));
+  rows.push(c(`League Payouts — ${season} season <span class="note">(buy-ins start with 2027-28; $0 until then; ${ruleLink('10.g', 'rules 10.f-g')})</span>`, 7, 'b c', 'background:#d9ead3'));
   rows.push(lab('Buy-in per team') + c(usd(buyin), 2, 'r edit b', '', on({ value: String(buyin), commit: t => { const v = num(t.replace('$', '')); return v == null || v < 0 ? null : ['payout', year, 'buyin', v]; } })) + c(sug ? `Rulebook schedule suggests ${usd(sug[1])} for ${season}. Due before the rookie draft.` : 'Rulebook schedule starts at $40 for 2027-28', 3, 'note clip'));
   rows.push(lab('Prize pool') + c(usd(pool), 2, 'r b') + c(`${usd(buyin)} × ${teams} teams`, 3, 'note'));
   rows.push(lab('Payout option') + c(`Option ${opt + 1}`, 2, 'c b click', 'background:#fff2cc', on({ click: () => store.set(['payout', year, 'option'], (opt + 1) % PAYOUT_OPTIONS.length) })) + c(`${esc(o.note)} <span class="note">(click to switch)</span>`, 3, 'clip'));

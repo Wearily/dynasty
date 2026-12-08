@@ -5,6 +5,7 @@
 import { state, current, sleeper, loadStats, ownerName, ownerOrder, loadMarket, loadStarts, upcomingClass } from './data.js';
 import * as model from './model.js';
 import * as store from './store.js';
+import { ruleLink } from './rules.js';
 import { esc, norm } from './util.js';
 
 /* ================= settings ================= */
@@ -44,7 +45,7 @@ const ord = n => ['', '1st', '2nd', '3rd', '4th', '5th'][n] || `${n}th`;
 /* ================= context: market, rosters, windows ================= */
 
 let CTX = null;
-async function buildContext() {
+export async function buildContext() {
   const lg = current(), market = await loadMarket();
   const starts = await loadStarts(lg).catch(() => new Map());
   const byId = new Map(state.players.map(p => [p.id, p]));
@@ -415,7 +416,7 @@ function verdictHtml(deal, ev, S, ctx) {
   const warn = [];
   if (ev.blocked) warn.push(`${esc(ev.blockedTeam.name)} would take on ${ev.blockedTeam.id === deal.a ? ev.sa.extra : ev.sb.extra} more players than it sends. Nobody has roster room for that, so the values don't matter: consolidate into fewer, better pieces.`);
   for (const s of [ev.sa, ev.sb]) if (s.drops && !ev.blocked) warn.push(`${esc((s === ev.sa ? ev.A : ev.B).name)} would have to cut ${esc(s.dropped.map(p => p.name).join(', '))} to make room.`);
-  for (const [who, ids] of [[ev.A, deal.A], [ev.B, deal.B]]) for (const i of ids) { const a = lookup(i, ctx); if (a?.type === 'pick' && a.round === 1 && a.season > ctx.y0 && a.orig === who.id) warn.push(`${esc(who.name)} is trading its own ${a.season} 1st: rule 10.e needs a deposit of ⅛ of that season's buy-in before approval (once buy-ins start).`); }
+  for (const [who, ids] of [[ev.A, deal.A], [ev.B, deal.B]]) for (const i of ids) { const a = lookup(i, ctx); if (a?.type === 'pick' && a.round === 1 && a.season > ctx.y0 && a.orig === who.id) warn.push(`${esc(who.name)} is trading its own ${a.season} 1st: ${ruleLink('10.e')} needs a deposit of ⅛ of that season's buy-in before approval (once buy-ins start).`); }
   if (!ev.mutual && ev.send.gain < -0.12) warn.push(`${esc(ev.sendTeam.name)} gives up more than it gets by its own valuation (${pctTxt(ev.send.gain)}).`);
   return `<div class="tverd ${lvl}">
     <p class="tbig">${word}${S.context ? '' : ' <span class="tsub">(team context off)</span>'}</p>

@@ -1,0 +1,1376 @@
+{
+ "updated": "Last Updated: 11/11/2026",
+ "header": [
+  "[UHS Dynasty](https://sleeper.com/leagues/1090734320400138240/) Fantasy Football Rules",
+  "League Details:",
+  "10 Person PPR",
+  "1 QB, 2 RB, 2 WR, 3 FLEX, 1 TE, 1 DEF, 1 K, 9 Bench (+4 during offseason), 5 Taxi",
+  "Current League Commissioner (LM): Samson Falk",
+  "Current League Members (League Wins):",
+  "* David Chen",
+  "* Sammy Falk (‘24)",
+  "* Ethan Greenberg",
+  "* Karan Gupta",
+  "* Ethan Kraska",
+  "* Adrian Kucheria",
+  "* Calder Law",
+  "* Arjun Raj",
+  "* Pavan Shah",
+  "* Rylan Sheedy (‘25)"
+ ],
+ "sections": [
+  {
+   "n": 1,
+   "title": "Note",
+   "lines": [
+    {
+     "d": 1,
+     "id": "1.a",
+     "t": "RULES ARE ONLY TO BE CHANGED BY, OR IN CONCORDANCE WITH, THE LEAGUE COMMISSIONER"
+    },
+    {
+     "d": 1,
+     "id": "1.b",
+     "t": "RULE CHANGES/ADDITIONS/ELIMINATIONS MUST BE RUN BY AND APPROVED BY THE MAJORITY (AT LEAST 6 PEOPLE) OF THE PARTICIPANTS OF THE LEAGUE TO BE PUT"
+    },
+    {
+     "d": 1,
+     "id": "1.c",
+     "t": "RULE CHANGES MAY BE VETOED IF THE MAJORITY (AT LEAST 6 PEOPLE ARE IN DISAGREEMENT)"
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "title": "Draft Policy",
+   "lines": [
+    {
+     "d": 1,
+     "id": "2.a",
+     "t": "Draft Order Policy:"
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "1.01 Toilet Bowl loser"
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "1.02 - Lowest MAX PF of the consolation teams (excl. toilet bowl loser)"
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "1.03 - Middle MAX PF of the consolation teams (excl. toilet bowl loser)"
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "1.04 - Highest MAX PF of the consolation teams (excl. toilet bowl loser)"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "1.05 - Lowest MAX PF of the non-playoff/consolation-bracket teams"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "1.06 - Highest MAX PF of the non-playoff/consolation-bracket teams"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "1.07 - Lowest MAX PF of the playoff teams (excluding champion)"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "1.08 - Middle MAX PF of the playoff teams (excluding champion)"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "1.09 - Highest MAX PF (excluding champion)"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "1.10 - Champion"
+    },
+    {
+     "d": 1,
+     "id": "2.b",
+     "t": "A rookie draft shall occur before the start of Week 1 of the subsequent NFL season."
+    },
+    {
+     "d": 1,
+     "id": "2.c",
+     "t": "The draft must occur in person unless otherwise specified by the LM."
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "Exceptions to the in-person aspect of the draft may be granted by the LM."
+    },
+    {
+     "d": 1,
+     "id": "2.d",
+     "t": "Each member of the draft will have 5 minutes to submit their pick following the prior selection."
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "If a pick is traded during the draft, the 5-minute timer for the selection should be reset, giving the recipient of the pick ample time to make a selection."
+    },
+    {
+     "d": 1,
+     "id": "2.e",
+     "t": "No autodrafting will be permitted unless there is a reason validated by the League Manager."
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "Drafters are allowed to have proxies if they are unable to partake in the drafting process."
+    },
+    {
+     "d": 1,
+     "id": "2.f",
+     "t": "Draft order will be manually input, based on the rulebook rules and the last season’s records/PFs/Max PFs shortly after the end of the Super Bowl."
+    },
+    {
+     "d": 1,
+     "id": "2.g",
+     "t": "The draft shall consist of 4 rounds with 10 picks."
+    },
+    {
+     "d": 1,
+     "id": "2.h",
+     "t": "Rules for a possible expansion draft: Abstract: Two expansion teams (Team A and Team B) join each season and participate in an expansion draft held before the rookie draft and after the culmination of the Super Bowl. Each existing team protects 9 players. Expansion teams draft from unprotected players and free agents in an alternating order (B, A, B, A…) for ~10 rounds. Each team may lose up to 3 players total; after losing 2, they may protect 2 additional players (up to 11 protected), and after 3 player losses, the rest of their roster is removed from the draft pool. Expansion teams receive designated rookie picks (x.03 and x.04) inserted into the draft, shifting all other picks back accordingly."
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "The new teams shall enter two per season (Team A and Team B), unless otherwise made clear by the LM, in which case new expansion draft rules need to be drafted."
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "The expansion draft shall occur prior to the rookie draft of the subsequent season, and after the Super Bowl."
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "The 1.03, 1.04, 2.03, 2.04, 3.03, 3.04, 4.03, and 4.04 picks shall be added to the rookie draft, moving all subsequent selections back two spots (ex. 1.10 → 1.12)."
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "Team A shall be allotted the 1.03, 2.04, 3.04, and 4.03"
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "Team B shall be allotted the 1.04, 2.03, 3.03, and 4.04"
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "The decision of which new member is assigned to Team A and Team B may be determined by mutual agreement between the two new members, or by other means decided by the league and LM, such as a challenge or similar."
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "Protection Rules:"
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "Each team may protect 9 players from their full roster."
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "There are no positional restrictions on who is protected."
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "Taxi squad counts as a part of the 9 protected players (it is no different)."
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "The list of protected players must be submitted to the LM at the latest one week before the commencement of the expansion draft."
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "Expansion Draft Limits:"
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "The two new teams enter an ordered draft (Team A and B)"
+    },
+    {
+     "d": 4,
+     "id": null,
+     "t": "Draft Order:"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "Team B"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "Team A"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "Team B"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "Team A"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "Team B"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "Team A"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "…"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "Player Loss Limits:"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "Each existing roster can only lose a maximum of three (3) players total"
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "Once a roster has lost 3 players, all remaining players from that roster are withdrawn from the draft."
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "However, after 2 players are selected from a given existing team, that team may protect 2 additional players from their roster, in addition to the initial 9 already protected, removing them from the draft pool (11 players will then be protected)."
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "10 rounds total, though this number can be variable."
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "Expansion teams draft from the pool of unprotected players and free agents only (not including rookies who have yet to be drafted via the rookie draft)."
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "title": "Weekly Punishment",
+   "lines": [
+    {
+     "d": 1,
+     "id": null,
+     "t": "Each week of the fantasy football regular season, the  lowest-scoring (PF) league participant that week must obtain a video of themselves recreating a video which must be decided upon before the week’s games begin."
+    },
+    {
+     "d": 1,
+     "id": "3.a",
+     "t": "The dance video must be obtained before the next week’s games begin on Thursday night (three-day time period)."
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "Extensions can be granted for the following reasons:"
+    },
+    {
+     "d": 1,
+     "id": null,
+     "t": "The video hasn’t been decided by Wednesday morning (one day extra for every day the dance isn’t selected)"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "If the video must be completed during the week of finals or midterms at school, the extension carries through the ensuing weekend."
+    },
+    {
+     "d": 1,
+     "id": "3.b",
+     "t": "If the created video for submission isn’t fit for uploading, a one-day extension may be granted"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "If the majority of the league (at least 6 people) agree that the dance isn’t fit for submission. It must be redone"
+    },
+    {
+     "d": 1,
+     "id": "3.c",
+     "t": "The video must be posted to the Instagram story of the lowest-scoring participant"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "If the lowest scoring participant does not have Instagram, a fellow leaguemate must post the video on their personal story."
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "The story must be kept up for at least 24 hours"
+    },
+    {
+     "d": 1,
+     "id": "3.d",
+     "t": "The trend of which the lowest scoring participant must record a video of them dancing to is up to the decision of the highest scoring participant of the same week"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "The dance must be within reason: not excessively difficult"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "If the majority of the league (at least 6 people) are in consensus that the selected trend isn’t suitable for the punishment, it can be vetoed"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "The highest scoring participant of the league must select a trend within a timely manner, preferably by Tuesday morning (see rule 3.a.1)"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "Dance responsibilities may NOT be used as trading assets: the highest scoring member may not take a bribe or a trade in order to allow the dancer a lower punishment or no punishment at all."
+    },
+    {
+     "d": 1,
+     "id": "3.e",
+     "t": "TANKING EXCEPTION"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "If there is an instance of tanking in the given week (see section 7), the lowest scorer, assuming they are not the person partaking in the tanking, is exempt from the punishment, and their dancing requirement is transferred to the punished member"
+    },
+    {
+     "d": 1,
+     "id": "3.f",
+     "t": "Sub 90 Point Rule (must be done in addition to the terms of rules 3.A-D)"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "If a team scores under 90.00 points in a given week, the owner must additionally perform the video chosen by the winner at ASM."
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "If the video is deemed inappropriate for performance at ASM by either league consensus or school administration, the person must perform a stand-up comedy act written by the winner at ASM."
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "title": "End-of-Season Punishment",
+   "lines": [
+    {
+     "d": 1,
+     "id": null,
+     "t": "The loser of the fantasy football toilet bowl must partake in a punishment sometime after the end of the season, before summer (unless the punishment is designed for a specific date or time period)."
+    },
+    {
+     "d": 1,
+     "id": "4.a",
+     "t": "The punishment is to be decided before the football season begins and must be agreed upon by 6 (majority) members of the league (or by LM)."
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "The punishment must abide by regulations, including but not limited to:"
+    },
+    {
+     "d": 4,
+     "id": null,
+     "t": "No illegal activity involved."
+    },
+    {
+     "d": 4,
+     "id": null,
+     "t": "No punishment may have the potential to harm any person(s)."
+    },
+    {
+     "d": 4,
+     "id": null,
+     "t": "The punishment must not involve any severely inappropriate content or subject matter."
+    },
+    {
+     "d": 4,
+     "id": null,
+     "t": "No punishment can be directed/personalized toward a specific participant–it must be decided before the season start and shall not be changed solely based on who is executing the punishment (but may be changed for other reasons)."
+    },
+    {
+     "d": 4,
+     "id": null,
+     "t": "If the punishee fails to schedule a reasonable date or shows strong resistance to doing the punishment, the league and LM are within their right to force forfeiture of picks that the punishee owns (note: PICKS THAT THEY NO LONGER HOLD MAY NOT BE FORFEITED)."
+    },
+    {
+     "d": 5,
+     "id": null,
+     "t": "A severe delay in completing a punishment results in the forfeiture of a 3rd-round pick at minimum."
+    },
+    {
+     "d": 5,
+     "id": null,
+     "t": "Minor or moderate failure to complete a punishment to the required standard (decided by League and LM decision) may result in the forfeiture of a 2nd-round pick. If the punishment is judged to be significantly inadequate, the penalty may be increased to a 1st-round pick, and the winner and LM may require the punishment to be redone."
+    },
+    {
+     "d": 6,
+     "id": null,
+     "t": "Inability to carry out the punishment remake may lead to banishment from the league."
+    },
+    {
+     "d": 5,
+     "id": null,
+     "t": "If the punishee doesn’t have a selection that is to be forfeited in their control, that pick may be forfeited from a following season or from a higher round."
+    },
+    {
+     "d": 5,
+     "id": null,
+     "t": "All forfeitures of draft selections are to be taken on a case-by-case basis and are to be ultimately decided by the LM."
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "Previous Punishments:"
+    },
+    {
+     "d": 4,
+     "id": null,
+     "t": "2024 - Trick or Treating in February"
+    },
+    {
+     "d": 5,
+     "id": null,
+     "t": "Details of the punishment:"
+    },
+    {
+     "d": 6,
+     "id": null,
+     "t": "Champion: Sammy Falk"
+    },
+    {
+     "d": 6,
+     "id": null,
+     "t": "Loser: Ethan Kraska"
+    },
+    {
+     "d": 5,
+     "id": null,
+     "t": "Terms of the punishment"
+    },
+    {
+     "d": 6,
+     "id": null,
+     "t": "The loser of the toilet bowl must:"
+    },
+    {
+     "d": 7,
+     "id": null,
+     "t": "Wear a costume of the champion’s choosing (within reason)"
+    },
+    {
+     "d": 7,
+     "id": null,
+     "t": "Ring the doorbells of as many houses as it takes to obtain candy from as many houses as the loser has lost in the season, up to 25 houses rung"
+    },
+    {
+     "d": 8,
+     "id": null,
+     "t": "A house will only be counted if the owner opens the door"
+    },
+    {
+     "d": 6,
+     "id": null,
+     "t": "The punishment will be recorded, by a mic on the punishee and with cameras from afar"
+    },
+    {
+     "d": 6,
+     "id": null,
+     "t": "The punishment’s location will be decided in a place by consensus between the league members"
+    },
+    {
+     "d": 6,
+     "id": null,
+     "t": "League members are encouraged to attend, but not to interfere with the actions"
+    },
+    {
+     "d": 6,
+     "id": null,
+     "t": "The loser must not refer to anything regarding “fantasy football” or a punishment to the home owners–they must just say “trick or treat”"
+    },
+    {
+     "d": 6,
+     "id": null,
+     "t": "The winner and the league reserve the right to present/share a clip from the events with the school, whether it be during All School Meeting (ASM), or in another setting"
+    },
+    {
+     "d": 4,
+     "id": null,
+     "t": "2025-26 Season - Street Busking"
+    },
+    {
+     "d": 5,
+     "id": null,
+     "t": "Details:"
+    },
+    {
+     "d": 6,
+     "id": null,
+     "t": "Champion: Rylan Sheedy"
+    },
+    {
+     "d": 6,
+     "id": null,
+     "t": "Loser: David Chen"
+    },
+    {
+     "d": 5,
+     "id": null,
+     "t": "Loser goes to a location of the winner’s choosing (within reason)"
+    },
+    {
+     "d": 5,
+     "id": null,
+     "t": "Loser plays an instrument, dances, sings, or does standup comedy based on the winner’s choice."
+    },
+    {
+     "d": 5,
+     "id": null,
+     "t": "Loser must perform for at least 30 minutes, and until you receive a number of donations equal to the number of loses you had during the regular season"
+    },
+    {
+     "d": 5,
+     "id": null,
+     "t": "The whole thing may be recorded or streamed at the league/winner’s discretion"
+    },
+    {
+     "d": 5,
+     "id": null,
+     "t": "The time and date should be agreed upon by league"
+    },
+    {
+     "d": 5,
+     "id": null,
+     "t": "Any money the loser makes from this endeavor will be given to the league winner"
+    },
+    {
+     "d": 4,
+     "id": null,
+     "t": "2026-27 Season - Outfits"
+    },
+    {
+     "d": 5,
+     "id": null,
+     "t": "The 2026-2027 season league loser must wear an outfit of the league winner’s choice for a number of full school days equal to the number of total season losses (including playoffs), with a minimum of seven days of outfits."
+    },
+    {
+     "d": 6,
+     "id": null,
+     "t": "An outfit is defined as any amount of temporary changes that may be reversed before the next day. This can include body paint and styling, etc."
+    },
+    {
+     "d": 6,
+     "id": null,
+     "t": "Preparation for an outfit shall not exceed a time period of 30 minutes. The loser must allow themselves, and the winner if they are to assist in the dressing process, enough time before the start of the school day to prepare and put on their outfit."
+    },
+    {
+     "d": 5,
+     "id": null,
+     "t": "Loser must wear outfit for entire school day (8:30 am–3:30 pm PT, which may be amended at the discretion of the league and winner to account for any late-starts or alternate schedules)"
+    },
+    {
+     "d": 6,
+     "id": null,
+     "t": "If the league commissioner (or league consensus, in the event the commissioner is the one carrying out the punishment) decides that the performance and execution of a day’s outfit does not sufficiently meet expectations, for reasons including but not limited to unsatisfactory attendance, intentional or unintentional outfit alterations, covering outfits or using additional clothing, a particularly strong lack of enthusiasm or willingness to follow the rules set out in this document (to the league’s discretion), failing to upload to instagram, etc., they have the right to assign the loser an additional make-up day as necessary."
+    },
+    {
+     "d": 6,
+     "id": null,
+     "t": "In the case of a school-wide half day or shortened schedule, the league winner may request a make-up or rescheduling for that day’s punishment to a full day of school."
+    },
+    {
+     "d": 5,
+     "id": null,
+     "t": "Outfits may be of any gender expression but must comply with the San Francisco University High School dress code as stated in the student handbook."
+    },
+    {
+     "d": 6,
+     "id": null,
+     "t": "If school administration deems an outfit unacceptable, a change of clothes will be allowed. In this case the loser must complete one additional make-up day."
+    },
+    {
+     "d": 5,
+     "id": null,
+     "t": "Any make-up days must occur on eligible school days directly following the completion of the initial punishment dates."
+    },
+    {
+     "d": 5,
+     "id": null,
+     "t": "The initial punishment dates must be completed before May 1st, 2027."
+    },
+    {
+     "d": 6,
+     "id": null,
+     "t": "The league commissioner and winner shall propose a date, which the loser must accept unless they demonstrate extenuating circumstances to the league’s satisfaction, at the league’s discretion."
+    },
+    {
+     "d": 5,
+     "id": null,
+     "t": "The league loser is not responsible for purchasing outfits."
+    },
+    {
+     "d": 5,
+     "id": null,
+     "t": "For each day of the punishment, including make-up days, the loser must post an Instagram story by 9:00 am PT on their personal/main Instagram account, as determined by the league, which may deem any account invalid at its discretion. The story must remain up for its full 24 hours, starting from the morning posted, and must depict a clear and reasonable photo or video of the loser’s full outfit, with the caption “Outfit of the Day” in legible text. The league winner has the right to direct the photo and post, within reason."
+    },
+    {
+     "d": 5,
+     "id": null,
+     "t": "These rules are not the final word. In the event of any dispute, the league commissioner shall have final authority."
+    },
+    {
+     "d": 5,
+     "id": null,
+     "t": "Should the league commissioner be the loser of the season, the following shall apply:"
+    },
+    {
+     "d": 6,
+     "id": null,
+     "t": "All disputes shall instead be resolved by a majority vote of the league."
+    },
+    {
+     "d": 6,
+     "id": null,
+     "t": "Any authority granted to the league commissioner in this section (“2026-27 Season [punishment] - Outfits”)"
+    },
+    {
+     "d": 6,
+     "id": null,
+     "t": "shall instead be exercised by a majority of the league together with the winner."
+    },
+    {
+     "d": 4,
+     "id": null,
+     "t": "Future punishment ideas"
+    },
+    {
+     "d": 5,
+     "id": null,
+     "t": "Loser recreates a music video of the winners choice (to be aired at ASM?)"
+    },
+    {
+     "d": 5,
+     "id": null,
+     "t": "Performing at ASM/Talent Show (standup comedy written by winner/league?)"
+    },
+    {
+     "d": 5,
+     "id": null,
+     "t": "Winner gives the loser a haircut"
+    },
+    {
+     "d": 5,
+     "id": null,
+     "t": "Pickup lines"
+    },
+    {
+     "d": 5,
+     "id": null,
+     "t": "Golf without ball"
+    },
+    {
+     "d": 5,
+     "id": null,
+     "t": "Outfit to school every day"
+    },
+    {
+     "d": 5,
+     "id": null,
+     "t": "Promprose to freshman without asking before"
+    },
+    {
+     "d": 5,
+     "id": null,
+     "t": "Buffalo wild wings"
+    },
+    {
+     "d": 5,
+     "id": null,
+     "t": "Stand up Comedy"
+    },
+    {
+     "d": 5,
+     "id": null,
+     "t": "Blow-up Doll to restaurant"
+    },
+    {
+     "d": 5,
+     "id": null,
+     "t": "Duck hunt"
+    },
+    {
+     "d": 5,
+     "id": null,
+     "t": "Dropped anywhere within hour of sf with no phone"
+    },
+    {
+     "d": 5,
+     "id": null,
+     "t": "Laxatives on roller coaster/in escape room"
+    },
+    {
+     "d": 1,
+     "id": null,
+     "t": "TO BE DETERMINED BY LEAGUE DECISION PRIOR TO THE START OF THE SUBSEQUENT SEASON"
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "title": "Departure from League",
+   "lines": [
+    {
+     "d": 1,
+     "id": null,
+     "t": "in the event of any of the following situations, a participant of the league may be banished or may exit (NOTE: rule 5.c applies to all departures from the league)…"
+    },
+    {
+     "d": 1,
+     "id": "5.a",
+     "t": "By agreement of the majority (at least 6 people) of the league’s members, or consensus of council. Potential reasons for banishment include:"
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "Casual ball knowledge (can be decided by league consensus)"
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "Not setting your lineup (inactivity)"
+    },
+    {
+     "d": 4,
+     "id": null,
+     "t": "The inactivity clause may only be invoked if the member’s lineup hasn’t been set for two consecutive weeks, barring any event or challenge that may impede their ability to do so"
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "Collusion (see 8)"
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "Tanking (see 7)"
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "Failure to follow through with a weekly dance punishment without valid reason"
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "Overall inactivity for 4 weeks without good reason (not checking trades or other managing necessities other than setting lineups)"
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "Failure to pay league dues"
+    },
+    {
+     "d": 1,
+     "id": "5.b",
+     "t": "By personal decision to leave the league."
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "If the voluntary departure occurs following week 8 of the NFL season, the departing member is still responsible for the punishment that may ensue from their team's performance"
+    },
+    {
+     "d": 4,
+     "id": null,
+     "t": "This rule may be vetoed by League decision or by the LM if decided to be unfair"
+    },
+    {
+     "d": 1,
+     "id": "5.c",
+     "t": "IMPORTANT: departure/banishment from the league may not exempt a member from punishment if the following apply:"
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "The member leaving leaves after the punishment has been placed on their shoulders but before being able to complete the assignment"
+    }
+   ]
+  },
+  {
+   "n": 6,
+   "title": "Replacing a Banished Member",
+   "lines": [
+    {
+     "d": 1,
+     "id": null,
+     "t": "in the event that rule 5 is placed into effect, a suitable replacement will be found. A selective process involving a majority vote of the whole league will take place."
+    },
+    {
+     "d": 1,
+     "id": "6.a",
+     "t": "The following will apply to the new member of the league."
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "New members will be subject to end-of-year punishment under the following circumstances"
+    },
+    {
+     "d": 4,
+     "id": null,
+     "t": "If the member joins before week 8 of the regular season"
+    },
+    {
+     "d": 4,
+     "id": null,
+     "t": "If it is mathematically possible for the member to avoid the toilet bowl on joining."
+    },
+    {
+     "d": 1,
+     "id": "6.b",
+     "t": "Potential replacement members include (to be updated as needed):"
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "Hank Wilson"
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "Luke Kawaja"
+    }
+   ]
+  },
+  {
+   "n": 7,
+   "title": "Policy on Tanking",
+   "lines": [
+    {
+     "d": 1,
+     "id": null,
+     "t": "(Calder Law Clause) Deliberate reduction of points for (PF)"
+    },
+    {
+     "d": 1,
+     "id": "7.a",
+     "t": "Qualifications for tanking"
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "Can be determined by the group"
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "Determined by less than 70% of max PF (within reason) in a week"
+    },
+    {
+     "d": 1,
+     "id": "7.b",
+     "t": "Remedies"
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "Automatic subjugation to the weekly punishment (if applicable)"
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "Possible forfeiture of draft position (ex 1.01 will be switched to a 1.10, all following selections will be moved up), decided thru committee decision"
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "If an example of tanking occurs in consecutive weeks, the committee may decide on banishment (see section 5.a)"
+    }
+   ]
+  },
+  {
+   "n": 8,
+   "title": "Collusion Policy",
+   "lines": [
+    {
+     "d": 1,
+     "id": null,
+     "t": "collusion is defined as helping one team at the serious expense of another for a competitive advantage (Leo Henderson Clause)"
+    },
+    {
+     "d": 1,
+     "id": "8.a",
+     "t": "Types of collusion include:"
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "Making a trade that heavily favors one side of the deal (should be vetoed by LM)"
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "Benching many starting players and/or tanking in a week to allow the opposing team to win"
+    },
+    {
+     "d": 1,
+     "id": "8.b",
+     "t": "Punishment for collusion:"
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "Subjugation to potential banishment, decided by LM or council decision"
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "Forfeiting of draft position (as outlined in 7.b.ii)"
+    }
+   ]
+  },
+  {
+   "n": 9,
+   "title": "Offseason Policy",
+   "lines": [
+    {
+     "d": 1,
+     "id": "9.a",
+     "t": "The offseason, which consists of the end of the championship, all the way until the start of week 1 of the subsequent season, will have a few different rules than the regular season"
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "Waivers will run daily to prevent hoarding of offseason signings by people who are quick with news and to fix the hecticness that ensues in Free Agency following a rookie draft"
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "Rosters will expand by 4 bench slots at the start of each offseason period"
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "Rosters must be reduced by 4 bench slots at the end of each offseason period (by the start of the first game of NFL Week 1)"
+    },
+    {
+     "d": 4,
+     "id": null,
+     "t": "Managers must cut down their roster size in order to fit within the smaller roster size"
+    }
+   ]
+  },
+  {
+   "n": 10,
+   "title": "Season Buy-in and Rewards [CURRENT BUY-IN = $0- not agreed upon yet]",
+   "lines": [
+    {
+     "d": 1,
+     "id": "10.a",
+     "t": "Buy-in Overview"
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "The following section is a draft of a future rule, that may be implemented following the conclusion of the 2026-27 season"
+    },
+    {
+     "d": 1,
+     "id": "10.b",
+     "t": "Commissioner adjustments and logistics"
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "The commissioner may set the buy-in up to 25% of the last season’s buy-in above or below the scheduled amount for any season."
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "The buy-in may increase by at least the rate of inflation set by the U.S. Bureau of Economic Analysis or a similar entity for the year prior (ex. 2025 inflation was 2.7%, the 2026 season buy in should increase by at least 2.7%)"
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "The commissioner must announce the buy-in for the next season before the season’s rookie draft."
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "The buy-in due should be rounded to the nearest 5-dollar increment."
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "The commissioner may hold the buy-ins in Sleeper’s built-in SleeperSafe for the whole season, or by any other method the league approves."
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "Any larger change, a change to the schedule itself requires a majority vote of the league."
+    },
+    {
+     "d": 1,
+     "id": "10.c",
+     "t": "Payment deadline"
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "Every member must pay the buy-in to the commissioner before the rookie draft of the season it covers."
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "A manager who hasn’t paid can’t draft, trade or make roster moves until they do."
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "A team still unpaid 7 days after the deadline may be declared an orphan and offered to a new manager (see expulsion terms)."
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "If a member struggles to meet the deadline for league dues due to extenuating circumstances, an extension may be granted by the commissioner"
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "The payout structure must be confirmed before anyone pays."
+    },
+    {
+     "d": 1,
+     "id": "10.d",
+     "t": "Payment Refunds"
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "Buy-ins can’t be refunded after the rookie draft."
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "A manager who leaves the league gives up their buy-in for that season."
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "A replacement manager starts paying the following season."
+    },
+    {
+     "d": 1,
+     "id": "10.e",
+     "t": "Future-pick trades: A manager who trades away their own first-round rookie draft selection for a future season must pay a deposit of one-eighth (⅛) of that season’s scheduled buy-in before the trade is approved. The deposit shall be credited toward that season’s buy-in. The remainder of that season’s buy-in, including any increase to the scheduled amount, shall be due in accordance with the standard payment schedule."
+    },
+    {
+     "d": 1,
+     "id": "10.f",
+     "t": "Schedule: The following is a suggestion for league dues over the 10 seasons following the 2026-27 season:"
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "Season\tBuy-in"
+    },
+    {
+     "d": 1,
+     "id": null,
+     "t": "2027–28\t$40"
+    },
+    {
+     "d": 1,
+     "id": null,
+     "t": "2028–29\t$50"
+    },
+    {
+     "d": 1,
+     "id": null,
+     "t": "2029–30\t$65"
+    },
+    {
+     "d": 1,
+     "id": null,
+     "t": "2030–31\t$80"
+    },
+    {
+     "d": 1,
+     "id": null,
+     "t": "2031–32\t$100"
+    },
+    {
+     "d": 1,
+     "id": null,
+     "t": "2032–33\t$120"
+    },
+    {
+     "d": 1,
+     "id": null,
+     "t": "2033–34\t$140"
+    },
+    {
+     "d": 1,
+     "id": null,
+     "t": "2034–35\t$155"
+    },
+    {
+     "d": 1,
+     "id": null,
+     "t": "2035–36\t$175"
+    },
+    {
+     "d": 1,
+     "id": null,
+     "t": "2036–37\t$200"
+    },
+    {
+     "d": 1,
+     "id": "10.g",
+     "t": "Reward/Payout Structure:"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "Payout Option 1"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "Champion: 65%"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "Runner-up: 20%"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "Third place: 10%"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "Most regular-season PF: 5%"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "Payout Option 2"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "Champion: 85%"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "Runner-up: 10%"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "Third place: 5%"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "Payout Option 3"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "Champion: 65%"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "Runner-up: 10%"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "Third place: 5%"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "Regular season weekly high scorer (most PF per week): 1% per week"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "Most regular-season PF: 5%"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "Payout Option 4"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "Champion: 70%"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "Runner-up: 10%"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "Regular season weekly high scorer (most PF per week): 1% per week"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "Most regular-season PF: 5%"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "Payout Option 5"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "Champion: 60%"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "Runner-up: 10%"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "Third place: 5%"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "Regular season weekly high scorer (most PF per week): 1⅔% per week"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "Payout Option 6"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "Champion: 60%"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "Runner-up: 10%"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "Weeks 1-15 weekly high scorer (most PF per): 2% per week"
+    },
+    {
+     "d": 2,
+     "id": null,
+     "t": "Payouts are rounded to a 10th of a dollar (ex. $77.5), with any leftovers going to the champion"
+    },
+    {
+     "d": 1,
+     "id": "10.h",
+     "t": "According to SleeperSafe terms: Every tied team receives the same base amount; any leftover dollars are distributed one dollar each to tied teams chosen at random (because tied teams scored identically, there is no ranking between them). If the prize is smaller than the number of tied teams, some tied teams may receive $0 (for example, a $3 prize split four ways pays three teams $1 and one team $0). A Commissioner may reassign winners through the payout proposal to resolve a tie differently."
+    }
+   ]
+  },
+  {
+   "n": 11,
+   "title": "Other notes/tips:",
+   "lines": [
+    {
+     "d": 1,
+     "id": "11.a",
+     "t": "Please set your trade block: it helps other members of the league facilitate trades more easily and will overall allow for a more interesting experience in the league."
+    },
+    {
+     "d": 1,
+     "id": "11.b",
+     "t": "Give your team a name and a photo: it adds to the entertainment of the league"
+    },
+    {
+     "d": 3,
+     "id": null,
+     "t": "You can also give your players personalized nicknames!"
+    },
+    {
+     "d": 1,
+     "id": "11.c",
+     "t": "Please check your trades: don’t be a deadbeat member by not checking the amazing offers being sent to you."
+    },
+    {
+     "d": 1,
+     "id": "11.d",
+     "t": "Be careful with trades: don’t accept offers until you understand the effect it has on your team and if it would be considered an unfair trade by other members or by online tools such as [KeepTradeCut.com](https://keeptradecut.com/trade-calculator?var=5&pickVal=0&teamOne=&teamTwo=&format=1&isStartup=0&tep=0)."
+    }
+   ]
+  }
+ ],
+ "footer": [
+  "Writers:",
+  "Sammy Falk",
+  "Adrian Kucheria",
+  "David Chen",
+  "Pavan Shah",
+  "Potential rules to review",
+  "* Post graduation buy-in",
+  "This rulebook is not the final word.",
+  "By signing below, each member acknowledges that they have read, understood, and agree to be bound by the terms and conditions of the league as set forth in this document.",
+  "Signatures:"
+ ]
+}

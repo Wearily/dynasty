@@ -2,6 +2,8 @@ import { state, loadAll, current, leagueFor, upcomingClass, loadMatchups, clearG
 import * as model from './model.js';
 import * as store from './store.js';
 import * as trade from './trade.js';
+import * as league from './league.js';
+import * as rules from './rules.js';
 import * as views from './views.js';
 import { yy, esc, ui, setFaces, setCollege, collegeLogo } from './util.js';
 
@@ -22,7 +24,10 @@ function buildTabs() {
   if (leagueFor(y)?.draft && leagueFor(y).draft.status !== 'pre_draft') list.push({ id: 'results', label: `${yy(y)} Real Results`, render: () => views.board(y, 'results') });
   list.push({ id: 'order', label: `${yy(y)} Draft Order`, render: () => views.draftOrderView(y) });
   list.push({ id: 'pred', label: `${season}-${String(season + 1).slice(3)} Predictions`, render: () => views.predictionsView(season), tall: true });
+  list.push({ id: 'power', label: 'Power Rankings', panel: true, render: () => league.powerHtml(season), mount: league.mountPower });
+  list.push({ id: 'odds', label: 'Standings & Odds', panel: true, render: () => league.oddsHtml(season) });
   list.push({ id: 'trade', label: 'Trade Calculator', panel: true, render: () => trade.html() });
+  list.push({ id: 'rules', label: 'Rules', panel: true, render: () => rules.html(), mount: rules.mount });
   // Mock drafts sit at the right end, followed by a + that starts a new one.
   model.mockList(y).forEach(m => list.push({ id: m.idx ? `mock${m.idx + 1}` : 'mock', mock: m.idx, name: m.name, label: `${yy(y)} ${m.name}`, render: () => views.board(y, 'mock', m.idx) }));
   tabs = list;
@@ -72,7 +77,7 @@ async function render({ keepScroll = false } = {}) {
     sheet.scrollTo(0, 0);
     sheet.innerHTML = html;
     sheet.classList.toggle('panel', !!tab.panel);
-    if (tab.panel) trade.mount(sheet);
+    if (tab.panel) (tab.mount || (tab.id === 'trade' ? trade.mount : () => {}))(sheet);
     else decorate(sheet.querySelector('table'), tab.tall);
     if (keepScroll) sheet.scrollTo(pos[0], pos[1]);
   } catch (e) {
