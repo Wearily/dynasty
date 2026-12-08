@@ -3,7 +3,7 @@
 import { state, current, leagueFor, ownerStyle, loadMatchups, upcomingClass } from './data.js';
 import * as model from './model.js';
 import { MODEL_KEYS, MODEL_CATS, MODEL_LABELS, MODEL_SHORT, MODEL_HELP } from './prospect.js';
-import { esc, isNum, num, fixed, loose, pct, usDate, isoDate, scale2, scale3, teamStyle, yy, TEAM_NAME, withFace, withLogo } from './util.js';
+import { esc, isNum, num, fixed, loose, pct, usDate, isoDate, scale2, scale3, teamStyle, yy, TEAM_NAME, withFace, withLogo, ui, collegeCell } from './util.js';
 
 export const handlers = new Map();
 let nextId = 0;
@@ -39,7 +39,14 @@ const DS_MODEL = [
   ...MODEL_CATS.flatMap(c => [[`c_${c.key}`, 'Score', 62, c.key], ...c.keys.map(k => [k, MODEL_SHORT[k], 78, c.key])].slice(c.key === 'scout' ? 1 : 0)),
   ['weighted', 'Overall (weighted)', 76], ['avgAll', 'AVG (all)', 58], ['age', 'Age (Draft Day)', 56], ['birthday', 'Birthday', 74],
 ];
-const dsFor = year => (model.isModelClass(year) ? DS_MODEL : DS_LEGACY);
+const COLLEGE_COL = ['college', 'University', 118];
+// With the University checkbox on, a school column joins the frozen player block right after Team.
+const dsFor = year => {
+  const base = model.isModelClass(year) ? DS_MODEL : DS_LEGACY;
+  return ui.college ? [...base.slice(0, 4), COLLEGE_COL, ...base.slice(4)] : base;
+};
+// A school cell: ESPN logo (when Faces & logos is on) and the school's colours, like the NFL team cells.
+const collegeTd = (name, cls = '', compact = false) => { const c = collegeCell(name, state.colleges?.teams, compact); return td(c.html, `b c clip${c.style ? '' : ' none'} ${cls}`.trim(), c.style, c.title ? ` title="${esc(c.title)}"` : ''); };
 // First column of each rating section: gets the heavy left border all the way down the sheet.
 const groupStarts = year => {
   if (!model.isModelClass(year)) return new Set();
@@ -54,7 +61,7 @@ const MODEL_SET = new Set([...MODEL_KEYS, 'weighted', 'avgAll', ...MODEL_CATS.ma
 const SCALED = new Set([...model.RATING_KEYS, 'avgAll', 'weighted']);
 const NUM_EDIT = new Set(['adrian', 'sleeper', 'ktc', 'value', 'floor', 'ceiling', 'room', 'skill', 'news', 'year1', 'year2', 'ppr', 'capital', 'injury', 'ras', 'grade', 'bonus', 'posNeed']);
 const TWO_DP = new Set(['ageRate', 'ras', 'grade', 'avgAll', 'weighted']);
-const FROZEN = { slot: 'fc', name: 'fc fcm', pos: 'fc', team: 'fc', nflPick: 'fc fend' };
+const FROZEN = { slot: 'fc', name: 'fc fcm', pos: 'fc', team: 'fc', college: 'fc', nflPick: 'fc fend' };
 const SORT_BASE = ['adrian', 'sleeper', 'ktc', 'diff', 'avg'];
 const SORT_LEGACY = ['value', 'floor', 'ceiling', 'room', 'skill', 'age', 'ageRate', 'news', 'year1', 'year2', 'ppr', 'capital', 'injury', 'ras', 'grade', 'bonus', 'posNeed', 'avgAll', 'weighted'];
 const SORT_MODEL = ['weighted', 'avgAll', ...MODEL_CATS.filter(c => c.key !== 'scout').map(c => `c_${c.key}`), ...MODEL_KEYS, 'age'];
@@ -69,7 +76,7 @@ export const dsLabel = (year, key) => {
 };
 
 export function dataSource(year) {
-  const info = model.classInfo(year), { rows, weights, sort } = info, isModel = info.isModel, DS = dsFor(year), starts = groupStarts(year);
+  const info = model.classInfo(year), { rows, weights, sort } = info, isModel = info.isModel, DS = dsFor(year), starts = groupStarts(year), x = ui.college ? 1 : 0;
   const sep = (k, html) => (starts.has(k) ? withBl(html) : html);
   const scales = {};
   if (isModel) for (const k of MODEL_SET) scales[k] = scale3(rows.map(r => r[k]), 5);
@@ -79,7 +86,7 @@ export function dataSource(year) {
 
   const ratingHead = isModel
     ? (() => { // one header cell per category, spanning its columns
-        let out = '', i = 13;
+        let out = '', i = 13 + x;
         while (i < DS.length) {
           const cat = DS[i][3];
           if (!cat) break;
@@ -91,12 +98,12 @@ export function dataSource(year) {
       })()
     : '<td class="b c" colspan="20">Draft Rating System</td>';
   const groupRow = `<tr class="frozen">${td(year, 'b c fc', 'background:#d9ead3')}
-    <td class="b c m fc fcm" colspan="2" rowspan="2">Player</td><td class="b c m fc fend" colspan="2" rowspan="2">Draft<br>Details</td>
+    <td class="b c m fc fcm" colspan="2" rowspan="2">Player</td><td class="b c m fc fend" colspan="${2 + x}" rowspan="2">Draft<br>Details</td>
     <td class="b c m" rowspan="2">ON<br>BOARD</td><td class="b c m" colspan="2" rowspan="2">Draft Board</td>
     <td class="b c m rk" colspan="5" rowspan="2">RANKINGS</td>${ratingHead}</tr>`;
   const total = isModel ? 0 : model.RATING_KEYS.reduce((a, k) => a + weights[k], 0);
   const weightEdit = (path, w, tip) => td(pct(w), 'b r edit', '', on({ value: String(Math.round(w * 1e4) / 100), commit: t => { const x = num(t.replace('%', '')); model.invalidate(); return x == null ? null : [...path, x / 100]; } }) + ` title="${esc(tip)}"`);
-  const weightRow = `<tr class="frozen"><td class="b c m fc" rowspan="2">Draft</td>${DS.slice(13).map(([k, , , cat]) => sep(k, (() => {
+  const weightRow = `<tr class="frozen"><td class="b c m fc" rowspan="2">Draft</td>${DS.slice(13 + x).map(([k, , , cat]) => sep(k, (() => {
     if (isModel) {
       if (k.startsWith('c_')) return weightEdit(['class', year, 'catWeights', cat], info.catWeights[cat], 'Category weight: how much this whole category counts toward the overall grade (relative to the other categories)');
       if (MODEL_KEYS.includes(k)) return weightEdit(['class', year, 'weights', k], weights[k], 'Weight inside its category (relative to the other columns in the category)');
@@ -123,6 +130,7 @@ export function dataSource(year) {
         case 'name': return td(withFace(esc(r.name), r.espnId, !!r.team) + (r.added ? `<span class="x"${on({ click: () => model.removePlayer(year, r.key) })} title="Remove row">×</span>` : ''), fz);
         case 'pos': return r.locked ? td(esc(v), fz) : td(esc(v), `${fz} edit${r.edited.has('pos') ? ' ovr' : ''}`, '', on({ value: v || '', commit: t => model.setCell(year, r.key, 'pos', t.trim().toUpperCase()) }));
         case 'team': return r.locked ? td(withLogo(esc(v), v), `b c ${fz}`, teamStyle(v)) : td(withLogo(esc(v), v), `b c ${fz} edit${r.edited.has('team') ? ' ovr' : ''}`, teamStyle(v), on({ value: v || '', list: TEAM_LIST, commit: set(r, 'team') }));
+        case 'college': return collegeTd(r.college, fz);
         case 'nflPick': return r.locked ? td(esc(v ?? ''), fz) : td(v == null ? '' : (r.pickProjected ? '~' : '') + esc(v), `${fz} edit${r.pickProjected ? ' proj' : ''}${r.edited.has('nflPick') ? ' ovr' : ''}`, '', on({ value: r.pickProjected ? '' : v ?? '', commit: t => model.setCell(year, r.key, 'nflPick', num(t) ?? t.trim()) }) + (r.pickProjected ? ' title="Projected from ESPN prospect rank — the NFL draft has not happened yet"' : ''));
         case 'on': return td(check(r.on), 'c click', '', on({ click: () => model.setCell(year, r.key, 'on', !r.on) }));
         case 'drafted': return td(esc(v), 'c');
@@ -147,7 +155,7 @@ export function dataSource(year) {
     })()));
     return `<tr${r.on ? '' : ' class="off"'}>${cells.join('')}</tr>`;
   }).join('');
-  const addRow = `<tr>${td('UDFA', 'c udfa fc')}${td('', 'fc fcm edit add', '', on({ value: '', placeholder: 'Add player…', commit: t => model.addPlayer(year, t) }))}${td('', 'fc')}${td('', 'fc')}${td('', 'fc fend')}${DS.slice(5).map(([k]) => sep(k, td('', RANKING.has(k) ? 'rk' : ''))).join('')}</tr>`;
+  const addRow = `<tr>${td('UDFA', 'c udfa fc')}${td('', 'fc fcm edit add', '', on({ value: '', placeholder: 'Add player…', commit: t => model.addPlayer(year, t) }))}${td('', 'fc')}${td('', 'fc')}${x ? td('', 'fc') : ''}${td('', 'fc fend')}${DS.slice(5 + x).map(([k]) => sep(k, td('', RANKING.has(k) ? 'rk' : ''))).join('')}</tr>`;
   return table(DS.map(c => c[2]), groupRow + weightRow + nameRow, body + addRow);
 }
 
@@ -157,7 +165,8 @@ export async function board(year, kind, idx) {
   await model.prepareGrades(year, kind);
   const b = model.board(year, kind, idx), { cls } = b;
   const g = 0, live = 0, hasDesc = kind === 'mock';
-  const widths = [58, 72, 62, 150, 44, 96, 46, 58, 132, 84, 36, 96, ...(hasDesc ? [250] : [])];
+  const C = ui.college ? 1 : 0, CW = 74;
+  const widths = [58, 72, 62, 150, ...(C ? [CW] : []), 44, 96, 46, 58, 132, ...(C ? [CW] : []), 84, 36, 96, ...(hasDesc ? [250] : [])];
   const sortKey = cls.sort.col, sortLabel = dsLabel(year, sortKey);
   const val = r => r[sortKey];
   const shade = scale2(b.available.map(val), cls.sort.dir === 'asc');
@@ -169,8 +178,8 @@ export async function board(year, kind, idx) {
   const roomTip = (p) => p.room ? `${esc(p.owner)} ${p.pos} room going in: ${p.room.ppg.toFixed(1)} PPG (${ordinal(p.room.ppgRank)} of ${nd.teams.size})${p.room.valueRank ? `, dynasty value ${ordinal(p.room.valueRank)}` : ''}` : '';
   const nowTip = p => p.now ? `Re-draft rank today: ${p.now.rank} (went ${p.pickNo}). Dynasty value ${p.now.value || '—'} (${ordinal(p.now.valueRank)} in class), ${p.now.ppg.toFixed(1)} pts per game played since (${ordinal(p.now.ppgRank)})` : '';
 
-  const head = `<tr class="frozen"><td class="b c" colspan="3">Pick Details${b.order.projected ? ' <span class="note">(projected order)</span>' : ''}</td><td class="b c bl" colspan="${5 + g + live}">Mock Draft</td><td class="b c bl${hasDesc ? '' : ' br2'}" colspan="4">Available</td>${hasDesc ? '<td class="b c m bl2" rowspan="2">Description</td>' : ''}</tr>
-    <tr class="frozen hdr">${['Pick', 'Drafter', 'Via'].map(h => td(h, 'b')).join('')}${td('Proj', 'b bl')}${td('Pos', 'b')}${td('Team', 'b')}${td('Need', 'b', '', ` title="${esc(needTip)}"`)}${td('Grade', 'b', '', ` title="${b.hindsight ? 'Live: where the player would go in a re-draft today (dynasty value + production since) vs. where he went, adjusted for the positional need at draft time' : 'Pick vs. board rank, adjusted for positional need'}"`)}${td('Player', 'b bl')}${td(`<span class="dd"><span>${esc(sortLabel)}</span><span class="dir">${cls.sort.dir === 'asc' ? '▲' : '▼'}</span><span class="caret">▾</span></span>`, 'b clip click', '', ` title="Sort by — click to change"` + on({ menu: sortables(year).map(k => ({ label: dsLabel(year, k), on: k === sortKey, pick: () => model.toggleSort(year, k) })) }))}${td('Pos', 'b')}${td('Team', 'b')}</tr>`;
+  const head = `<tr class="frozen"><td class="b c" colspan="3">Pick Details${b.order.projected ? ' <span class="note">(projected order)</span>' : ''}</td><td class="b c bl" colspan="${5 + C + g + live}">Mock Draft</td><td class="b c bl${hasDesc ? '' : ' br2'}" colspan="${4 + C}">Available</td>${hasDesc ? '<td class="b c m bl2" rowspan="2">Description</td>' : ''}</tr>
+    <tr class="frozen hdr">${['Pick', 'Drafter', 'Via'].map(h => td(h, 'b')).join('')}${td('Proj', 'b bl')}${C ? td('School', 'b') : ''}${td('Pos', 'b')}${td('Team', 'b')}${td('Need', 'b', '', ` title="${esc(needTip)}"`)}${td('Grade', 'b', '', ` title="${b.hindsight ? 'Live: where the player would go in a re-draft today (dynasty value + production since) vs. where he went, adjusted for the positional need at draft time' : 'Pick vs. board rank, adjusted for positional need'}"`)}${td('Player', 'b bl')}${C ? td('School', 'b') : ''}${td(`<span class="dd"><span>${esc(sortLabel)}</span><span class="dir">${cls.sort.dir === 'asc' ? '▲' : '▼'}</span><span class="caret">▾</span></span>`, 'b clip click', '', ` title="Sort by — click to change"` + on({ menu: sortables(year).map(k => ({ label: dsLabel(year, k), on: k === sortKey, pick: () => model.toggleSort(year, k) })) }))}${td('Pos', 'b')}${td('Team', 'b')}</tr>`;
 
   const n = Math.max(b.rows.length + 6, b.available.length + 2);
   let body = '';
@@ -181,16 +190,16 @@ export async function board(year, kind, idx) {
       const proj = kind === 'mock'
         ? td(withFace(esc(p.player), p.espnId, !!p.team), 'bl edit', '', on({ value: p.player, list: names, commit: t => [...b.path, 'picks', p.label, t.trim() || null] }))
         : td(withFace(esc(p.player), p.espnId, !!p.team), 'bl');
-      left = td(p.label, 'c', roundBg(p.round)) + owner(p.owner) + (p.via === '-' ? td('-') : owner(p.via)) + proj + td(esc(p.pos)) + td(withLogo(esc(p.team), p.team), 'b c', teamStyle(p.team))
+      left = td(p.label, 'c', roundBg(p.round)) + owner(p.owner) + (p.via === '-' ? td('-') : owner(p.via)) + proj + (C ? (p.player ? collegeTd(p.college, '', true) : td()) : '') + td(esc(p.pos)) + td(withLogo(esc(p.team), p.team), 'b c', teamStyle(p.team))
         + td(isNum(p.need) ? p.need.toFixed(1) : '', 'r', isNum(p.need) ? `background:${needShade(p.need)}` : '', p.room ? ` title="${roomTip(p)}"` : '')
         + td(p.grade, 'b c', '', p.now ? ` title="${esc(nowTip(p))}"` : '')
         ;
     } else {
-      left = td('UDFA', 'udfa') + td() + td() + td('', 'bl') + td().repeat(4 + g + live);
+      left = td('UDFA', 'udfa') + td() + td() + td('', 'bl') + td().repeat(4 + C + g + live);
     }
     const right = a
-      ? td(withFace(esc(a.name), a.espnId, !!a.team), 'bl clip') + td(fmtVal(val(a)), 'r', isNum(val(a)) ? `background:${shade(val(a))}` : '') + td(esc(a.pos)) + td(withLogo(esc(a.team), a.team), 'b c', teamStyle(a.team))
-      : td('', 'bl') + td().repeat(3);
+      ? td(withFace(esc(a.name), a.espnId, !!a.team), 'bl clip') + (C ? collegeTd(a.college, '', true) : '') + td(fmtVal(val(a)), 'r', isNum(val(a)) ? `background:${shade(val(a))}` : '') + td(esc(a.pos)) + td(withLogo(esc(a.team), a.team), 'b c', teamStyle(a.team))
+      : td('', 'bl') + td().repeat(3 + C);
     const desc = hasDesc && i === 0 ? td(esc(b.description), 'bl2 desc edit', '', ` rowspan="${n}"` + on({ value: b.description, area: true, commit: t => [...b.path, 'description', t] })) : '';
     body += `<tr>${left}${right}${desc}</tr>`;
   }

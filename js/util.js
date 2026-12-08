@@ -116,3 +116,35 @@ export function withLogo(html, team) {
   const icon = `<img class="logo" loading="lazy" alt="" src="${url}">`;
   return `<span class="wi">${icon}<span class="wt">${html}</span></span>`;
 }
+
+/* ---- University column (ESPN college logos + school colours), toggled from the top bar ---- */
+ui.college = (() => { try { return localStorage.getItem('dynasty.college') === '1'; } catch { return false; } })();
+export const setCollege = on => { ui.college = on; try { localStorage.setItem('dynasty.college', on ? '1' : '0'); } catch {} };
+const ckey = s => String(s || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim();
+const COLLEGE_ALIAS = { 'miami fl': 'miami', 'miami florida': 'miami', 'miami oh': 'miami oh', 'ole miss': 'ole miss', usc: 'usc', lsu: 'lsu', 'texas am': 'texas am', 'pitt': 'pittsburgh', 'uconn': 'connecticut', 'umass': 'massachusetts', 'unlv': 'unlv', 'ucf': 'ucf', 'smu': 'smu', 'tcu': 'tcu', 'byu': 'byu', 'nc state': 'nc state', 'north carolina state': 'nc state', 'southern california': 'usc', 'central florida': 'ucf', 'mississippi': 'ole miss', 'louisiana state': 'lsu' };
+let collegeIndex = null;
+export function collegeInfo(name, list) {
+  if (!name || !list) return null;
+  if (!collegeIndex) {
+    collegeIndex = new Map(list.map(t => [`#${t.id}`, t]));
+    for (const t of list) for (const k of [t.abbr, t.short, t.name, t.loc]) if (k && !collegeIndex.has(ckey(k))) collegeIndex.set(ckey(k), t);
+  }
+  const k = ckey(name);
+  return collegeIndex.get(k) || collegeIndex.get(COLLEGE_ALIAS[k]) || null;
+}
+// Text colour that reads on the school's background: the school's second colour when it has enough contrast, else black or white.
+const lum = hex => { const [r, g, b] = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+export function collegeStyle(t) {
+  if (!t) return '';
+  const bg = t.color, fg = t.alt && contrast(bg, t.alt) >= 3 ? t.alt : lum(bg) > 0.4 ? '000000' : 'ffffff';
+  return `background:#${bg};color:#${fg}`;
+}
+export function collegeCell(name, list, compact = false) {
+  const t = collegeInfo(name, list);
+  if (!t) { const raw = String(name || ''); return { html: raw && !raw.startsWith('#') ? esc(raw) : 'No College', style: '', title: '' }; }
+  const text = esc(t.loc);
+  if (compact) return { html: ui.faces ? `<img class="logo clg" loading="lazy" alt="" src="${CDN}/teamlogos/ncaa/500/${t.id}.png">` : esc(t.abbr), style: collegeStyle(t), title: t.loc };
+  const logo = ui.faces ? `<img class="logo clg" loading="lazy" alt="" src="${CDN}/teamlogos/ncaa/500/${t.id}.png">` : '';
+  return { html: logo ? `<span class="wi">${logo}<span class="wt">${text}</span></span>` : text, style: collegeStyle(t), title: t.loc };
+}

@@ -24,6 +24,8 @@ jobs:
       - run: node scripts/build-prospects.mjs ${{ inputs.years }}
       - run: node scripts/build-nfl-teams.mjs
       - run: node scripts/build-reference.mjs
+      - run: node scripts/build-posvalue.mjs
+      - run: node scripts/build-colleges.mjs
       - name: Commit if changed
         run: |
           git config user.name "github-actions[bot]"

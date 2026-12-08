@@ -130,3 +130,7 @@ body { margin: 0; display: flex; flex-direction: column; background: #fff; color
   box-shadow: 0 1px 3px rgba(60, 64, 67, .3), 0 4px 8px 3px rgba(60, 64, 67, .15); }
 #suggest .opt { padding: 4px 12px; cursor: pointer; white-space: nowrap; }
 #suggest .opt.on, #suggest .opt:hover { background: #e8f0fe; }
+
+.waffle img.logo.clg { background: #fff; border-radius: 50%; padding: 1px; box-sizing: border-box; }
+.waffle td.none { font-size: 8pt; color: #888; font-weight: normal; }
+.waffle td.c img.logo.clg { margin: 0 auto; }

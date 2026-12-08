@@ -102,6 +102,7 @@ export function classInfo(year) {
     r.locked = locked;
     r.edited = new Set(Object.keys(ed).filter(k => ed[k] != null && ed[k] !== ''));
     r.espnId = nd?.espnId || sp?.espnId || null;
+    r.college = nd?.college || sp?.college || seed.college || null;
     r.pos = pick('pos', nd?.pos, seed.pos, sp?.pos, s.pick?.metadata?.position);
     r.team = pick('team', nd?.team, seed.team, teamNick(sp?.team), teamNick(s.pick?.metadata?.team));
     r.nflPick = pick('nflPick', nd?.overall, seed.nflPick);
@@ -119,6 +120,7 @@ export function classInfo(year) {
     if (isModel) {
       const pros = (nd?.espnId && proById.get(nd.espnId)) || (sp?.espnId && proById.get(String(sp.espnId))) || proByName.get(s.key) || null;
       if (!r.espnId) r.espnId = pros?.espnId || null;
+      if (!r.college) r.college = pros?.college || (pros?.collegeTeam ? `#${pros.collegeTeam}` : null);
       const abbr = nd?.teamAbbr || abbrOf[r.team] || null;
       const sc = scoreProspect({ pros, pos: r.pos, pick: num(r.nflPick), abbr, draftYear: year, espnGrade: nd?.espnGrade, ref: state.reference, teams: state.nflTeams });
       for (const k of MODEL_KEYS) r[k] = num(pick(k, sc[k]));
@@ -372,7 +374,7 @@ export function board(year, kind, idx = 0) {
     const room = name ? ctx.needs?.teams.get(p.ownerId)?.[pos] || null : null;
     const now = row && ctx.redraft ? ctx.redraft.get(row.key) : null;
     return {
-      ...p, via: p.owner === p.original ? '-' : p.original, player: row?.name || name, espnId: row?.espnId || null,
+      ...p, via: p.owner === p.original ? '-' : p.original, player: row?.name || name, espnId: row?.espnId || null, college: row?.college || null,
       pos, team: row?.team || teamNick(meta?.team) || '',
       need: room ? room.need : null, room,
       // One grade. Once the draft has happened it is hindsight: where he'd go in a re-draft today vs. where he went.
@@ -409,17 +411,21 @@ export function predictions(lg) {
     for (const m of lg.matchups?.[w - 1] || []) if (m.matchup_id != null) { if (!byId.has(m.matchup_id)) byId.set(m.matchup_id, []); byId.get(m.matchup_id).push(m); }
     const seeded = seedWeeks[w] || [];
     const games = [];
-    const settle = (a, b, ptsA, ptsB, order, key, seedPick) => {
+    // Toilet-bowl (consolation) games don't count toward records, like Sleeper: the losers-bracket pairings of this round.
+    const resolve = t => (isNum(t) ? t : t && typeof t === 'object' ? (() => { const m = (lg.losers || []).find(x => x.m === (t.w ?? t.l)); return m ? (t.w != null ? m.w : m.l) : null; })() : null);
+    const consKeys = new Set((lg.losers || []).filter(m => m.r === w - start + 1).map(m => [resolve(m.t1), resolve(m.t2)]).filter(([x, y]) => isNum(x) && isNum(y)).map(p => p.sort((x, y) => x - y).join('-')));
+    const settle = (a, b, ptsA, ptsB, order, key, seedPick, forceCons) => {
+      const cons = w >= start && (forceCons || consKeys.has(key));
       const pick = store.get(['pred', season, w, key], seedPick) ?? null;
       const played = w <= through && (ptsA > 0 || ptsB > 0) && ptsA !== ptsB;
       const winner = played ? (ptsA > ptsB ? a : b) : null;
       const other = id2 => (id2 === a ? b : a);
-      if (winner != null) bump(real, winner, other(winner));
-      if (pick != null) bump(proj, pick, other(pick));
+      if (winner != null && !cons) bump(real, winner, other(winner));
+      if (pick != null && !cons) bump(proj, pick, other(pick));
       const c = winner ?? pick;
-      if (c != null) bump(comp, c, other(c));
+      if (c != null && !cons) bump(comp, c, other(c));
       if (winner != null && pick != null) { called++; if (winner === pick) right++; }
-      return { key, order, t1: a, t2: b, p1: ptsA, p2: ptsB, pick, winner };
+      return { key, order, t1: a, t2: b, p1: ptsA, p2: ptsB, pick, winner, cons };
     };
     const playoffRound = w - start;
     if (playoffRound === 0) seeds = [...owners].sort(byStanding(comp)).map(o => o.rosterId);
@@ -432,7 +438,7 @@ export function predictions(lg) {
         : playoffRound === 1 ? [[win(0), win(1)], [lose(0), lose(1)], [win(2), win(3)], [lose(2), lose(3)]] : [];
       pairs.forEach(([a, b], i) => {
         if (a == null || b == null) games.push({ key: `${w}-open-${i}`, order: i, t1: null, t2: null, pick: null, winner: null });
-        else games.push(settle(a, b, 0, 0, i, [a, b].sort((x, y) => x - y).join('-')));
+        else games.push(settle(a, b, 0, 0, i, [a, b].sort((x, y) => x - y).join('-'), undefined, playoffRound === 0 ? i >= 2 : playoffRound === 1 ? i >= 2 : true));
       });
     } else {
       for (const [id, pair] of [...byId].sort((a, b) => a[0] - b[0])) {

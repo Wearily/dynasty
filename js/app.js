@@ -2,7 +2,7 @@ import { state, loadAll, current, leagueFor, upcomingClass, loadMatchups, clearG
 import * as model from './model.js';
 import * as store from './store.js';
 import * as views from './views.js';
-import { yy, esc, ui, setFaces } from './util.js';
+import { yy, esc, ui, setFaces, setCollege } from './util.js';
 
 const $ = id => document.getElementById(id);
 const sheet = $('sheet'), tabsEl = $('tabs');
@@ -90,6 +90,8 @@ function route() {
 }
 $('faces').checked = ui.faces;
 $('faces').addEventListener('change', e => { setFaces(e.target.checked); render({ keepScroll: true }); });
+$('college').checked = ui.college;
+$('college').addEventListener('change', e => { setCollege(e.target.checked); render({ keepScroll: true }); });
 // A headshot that 404s on one ESPN path is retried on the other (pro / college); then it is dropped.
 sheet.addEventListener('error', e => {
   const img = e.target;

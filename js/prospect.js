@@ -4,10 +4,10 @@
 //
 // Every score is a percentile against real history or the real pool of prospects, so 5 is average and 10 is elite.
 
-export const MODEL_KEYS = ['capital', 'prod', 'comp', 'avail', 'ras', 'agePts', 'ppr', 'grade', 'opp1', 'opp2', 'teamOff', 'bonus'];
+export const MODEL_KEYS = ['capital', 'prod', 'comp', 'avail', 'ras', 'agePts', 'ppr', 'grade', 'opp1', 'opp2', 'teamOff', 'posv', 'bonus'];
 export const MODEL_LABELS = {
   capital: 'Draft Capital', prod: 'College Production', comp: 'vs Competition', avail: 'Availability', ras: 'Athleticism (RAS)', agePts: 'Age',
-  ppr: 'PPR Fit', grade: 'ESPN Grade', opp1: 'Year 1 Opportunity', opp2: 'Future Opportunity', teamOff: 'Team Offense', bonus: 'Scout Adj',
+  ppr: 'PPR Fit', grade: 'ESPN Grade', opp1: 'Year 1 Opportunity', opp2: 'Future Opportunity', teamOff: 'Team Offense', posv: 'Position Value', bonus: 'Scout Adj',
 };
 // Categories group the components. Each category has a weight, and each component a weight inside its category;
 // both can be changed on the Data Source. A category with no data yet (e.g. team situation before the draft) drops out.
@@ -15,10 +15,11 @@ export const MODEL_CATS = [
   { key: 'capital', label: 'Draft Capital', keys: ['capital', 'grade'], weight: 0.27, inner: { capital: 0.8, grade: 0.2 } },
   { key: 'production', label: 'Production', keys: ['prod', 'comp', 'avail'], weight: 0.3, inner: { prod: 0.55, comp: 0.3, avail: 0.15 } },
   { key: 'profile', label: 'Athletic Profile', keys: ['ras', 'agePts', 'ppr'], weight: 0.18, inner: { ras: 0.4, agePts: 0.35, ppr: 0.25 } },
-  { key: 'situation', label: 'Situation', keys: ['opp1', 'opp2', 'teamOff'], weight: 0.22, inner: { opp1: 0.45, opp2: 0.35, teamOff: 0.2 } },
+  { key: 'situation', label: 'Situation', keys: ['opp1', 'opp2', 'teamOff'], weight: 0.22, inner: { opp1: 0.5, opp2: 0.4, teamOff: 0.1 } },
+  { key: 'position', label: 'Position Value', keys: ['posv'], weight: 0.14, inner: { posv: 1 } },
   { key: 'scout', label: 'Scout', keys: ['bonus'], weight: 0, inner: { bonus: 1 } },
 ];
-export const MODEL_SHORT = { capital: 'Draft Cap', prod: 'Production', comp: 'vs Comp', avail: 'Avail', ras: 'RAS (own)', agePts: 'Age', ppr: 'PPR Fit', grade: 'ESPN Grade', opp1: 'Yr 1 Opp', opp2: 'Future Opp', teamOff: 'Tm Offense', bonus: 'Scout Adj' };
+export const MODEL_SHORT = { capital: 'Draft Cap', prod: 'Production', comp: 'vs Comp', avail: 'Avail', ras: 'RAS (own)', agePts: 'Age', ppr: 'PPR Fit', grade: 'ESPN Grade', opp1: 'Yr 1 Opp', opp2: 'Future Opp', teamOff: 'Tm Offense', posv: 'Pos Value', bonus: 'Scout Adj' };
 export const MODEL_WEIGHTS = Object.assign({}, ...MODEL_CATS.map(c => c.inner));
 export const CAT_WEIGHTS = Object.fromEntries(MODEL_CATS.map(c => [c.key, c.weight]));
 export const MODEL_HELP = {
@@ -32,6 +33,7 @@ export const MODEL_HELP = {
   grade: "ESPN's own prospect grade (0-100 scaled to 10). The NFL.com draft grade is not published anywhere that can be read automatically.",
   opp1: 'Year 1 opportunity: how weak the weakest starter at his position on the drafting team is (production per game, availability, age, injury), softened by draft capital, since early picks play regardless.',
   opp2: 'Future opportunity: the same view two seasons out, using ages and contract years remaining of the players in front of him (expiring or aging veterans open the door).',
+  posv: 'Fantasy position value for this league (1 QB / 2 RB / 2 WR / 1 TE / 3 FLEX, PPR, 10 teams): points above replacement of a top finisher at the position, from five seasons of real Sleeper PPR scoring. RB and WR score highest, QB and TE far lower.',
   teamOff: 'Drafting team offense: volume of plays and how much the team leans toward his position (rush-heavy helps RBs, pass-heavy helps QB / WR / TE).',
   bonus: 'Your own adjustment (0-10). Leave blank to ignore.',
 };
@@ -223,6 +225,8 @@ export function scoreProspect({ pros, pos, pick, abbr, draftYear, espnGrade, ref
     const ath = athleticScore(pos, pros.combine, R);
     if (ath) { out.ras = ath.score; out.why.ras = Object.entries(ath.fam).filter(([, v]) => finite(v)).map(([k, v]) => `${k} ${(v * 10).toFixed(1)}`).join(', '); }
   }
+  const pv = R.posValue?.score?.[pos];
+  if (finite(pv)) { out.posv = pv; out.why.posv = `${pos}: ${R.posValue.vor[pos]} PPR points above a replacement starter for a top-8 finisher (${R.posValue.lineup})`; }
   if (finite(espnGrade)) out.grade = clamp(espnGrade / 10);
   if (abbr) {
     const o = opportunity(pos, abbr, pros?.espnId, out.capital, teams);
