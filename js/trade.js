@@ -13,7 +13,7 @@ export const SETTINGS = [
   // key, label, min, max, step, default, help, group
   ['margin', 'Win margin they need', 0, 0.3, 0.01, 0.05, 'How far ahead (by their own valuation) the receiving team must come out to say yes. Raise it for a pickier partner.', 'Deal'],
   ['maxGap', 'Most extra bodies', 1, 6, 1, 3, 'A team that would receive this many more players than it sends (4-for-1 is a gap of 3) is told it is not a realistic offer, however the values add up.', 'Deal'],
-  ['star', 'Star premium', 1, 2, 0.05, 1.25, 'How steeply value rises for the very best assets. Higher = one star is worth much more than several good players.', 'Deal'],
+  ['star', 'Star premium', 1, 2, 0.05, 1.1, 'How steeply value rises for the very best assets. Higher = one star is worth much more than several good players.', 'Deal'],
   ['decay', 'Depth discount', 0.5, 1, 0.01, 0.9, 'Each extra piece on a side counts for less than the one before (1 = no discount). Picks count as half a piece because they take no roster spot.', 'Deal'],
   ['spotTax', 'Roster-spot cost', 0, 2, 0.1, 1, 'How much it costs a team to cut someone to fit incoming players.', 'Deal'],
   ['need', 'Lineup fit', 0, 2, 0.05, 1, 'How much a player is worth less to a team where he would not start (needs your 1QB / 2RB / 2WR / 3 FLEX / 1TE lineup).', 'Team context'],
@@ -34,9 +34,9 @@ export const SETTINGS = [
   ['trend', 'Momentum', 0, 1, 0.05, 0, 'Nudges value by the player\'s 30-day trend in the market.', 'Players'],
 ];
 const DEF = Object.fromEntries(SETTINGS.map(s => [s[0], s[5]]));
-const TOGGLES = [['context', 'Team context (fit, window, roster spots)'], ['crucialOn', 'Crucial-player resistance']];
+const TOGGLES = [['context', 'Team context (fit, window, roster spots)', true], ['crucialOn', 'Crucial-player resistance', true], ['anyRoster', 'Ignore rosters: any player or pick on either side (for testing past trades)', false]];
 
-const settings = () => ({ ...DEF, ...Object.fromEntries(TOGGLES.map(([k]) => [k, true])), ...store.get(['trade', 'settings'], {}) });
+const settings = () => ({ ...DEF, ...Object.fromEntries(TOGGLES.map(([k, , d]) => [k, d])), ...store.get(['trade', 'settings'], {}) });
 const PRIME = { QB: 28, RB: 25, WR: 26, TE: 27 };
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const ord = n => ['', '1st', '2nd', '3rd', '4th', '5th'][n] || `${n}th`;
@@ -93,7 +93,15 @@ async function buildContext() {
         weakRank: weakest.findIndex(t => t.id === o.roster_id) + 1 });
     }
   }
-  return (CTX = { lg, market, slots, maxRoster, y0, rounds, teams, n: all.length, order });
+  const pool = new Map();
+  for (const t of all) { for (const a of t.players) pool.set(a.id, a); for (const a of t.picks) pool.set(a.id, a); }
+  for (const [pid, m] of market.players) {
+    if (pool.has(`p:${pid}`) || !(m.value > 0)) continue;
+    const sp = byId.get(pid);
+    if (!sp) continue;
+    pool.set(`p:${pid}`, { type: 'player', id: `p:${pid}`, pid, name: sp.name, pos: sp.pos, team: sp.team, age: sp.birth ? (Date.now() - Date.parse(sp.birth)) / 31557600000 : m.age ?? null, rookie: sp.rookieYear === lg.season, value: m.value, trend: m.trend ?? 0, owner: null, starts: null });
+  }
+  return (CTX = { lg, market, slots, maxRoster, y0, rounds, teams, pool, n: all.length, order });
 }
 
 /* ================= market value of one asset (before any team's view) ================= */
@@ -173,7 +181,8 @@ const windowMult = (a, team, S) => {
 export function side(team, inc, out, S, ctx, { receiver = false, plain = false } = {}) {
   const use = !plain && S.context;
   const outIds = new Set(out.map(a => a.id));
-  const kept = team.players.filter(p => !outIds.has(p.id));
+  const incIds = new Set(inc.map(a => a.id));
+  const kept = team.players.filter(p => !outIds.has(p.id) && !incIds.has(p.id));
   const keptBase = kept.map(p => ({ p, v: baseValue(p, S, ctx) }));
   const incP = inc.filter(a => a.type === 'player').map(a => ({ a, v: baseValue(a, S, ctx) }));
   const notes = new Map();
@@ -191,7 +200,7 @@ export function side(team, inc, out, S, ctx, { receiver = false, plain = false }
   const sent = out.map(a => {
     let v = baseValue(a, S, ctx), n = [];
     if (use) { const m = windowMult(a, team, S); if (Math.abs(m - 1) > 0.005) { v *= m; n.push(`${team.window > 0 ? 'contender' : 'rebuilder'}: ×${m.toFixed(2)}`); } }
-    if (use && receiver && S.crucialOn && a.type === 'player' && S.crucial) {
+    if (use && receiver && S.crucialOn && a.type === 'player' && S.crucial && a.owner === team.id) {
       const peers = [...kept.filter(p => p.pos === a.pos).map(p => baseValue(p, S, ctx)), ...incP.filter(k => k.a.pos === a.pos).map(k => k.v)].sort((x, y) => y - x);
       const rankAmong = 1 + team.players.filter(p => p.pos === a.pos && p.id !== a.id && baseValue(p, S, ctx) > baseValue(a, S, ctx)).length;
       let crucial = 0, why = '';
@@ -203,7 +212,7 @@ export function side(team, inc, out, S, ctx, { receiver = false, plain = false }
         crucial = 0.55 * gap + 0.45 * share;
         why = `starts ${a.starts && a.starts.healthy >= 3 ? `${a.starts.started} of ${a.starts.healthy} healthy weeks` : 'for them'}, ${Math.round(gap * 100)}% better than the next man`;
       }
-      if (crucial > 0.05) { const prem = 0.25 * S.crucial * crucial; v *= 1 + prem; n.push(`crucial to them (${why}): +${Math.round(prem * 100)}%`); }
+      if (crucial > 0.05) { const prem = 0.15 * S.crucial * crucial; v *= 1 + prem; n.push(`crucial to them (${why}): +${Math.round(prem * 100)}%`); }
     }
     notes.set(a.id, n);
     return { a, v, n };
@@ -236,8 +245,7 @@ export function evaluate(deal, S, ctx) {
 }
 
 export function lookup(id, ctx) {
-  for (const t of ctx.teams.values()) { const a = t.players.find(p => p.id === id) || t.picks.find(p => p.id === id); if (a) return a; }
-  return null;
+  return ctx.pool.get(id) || null;
 }
 
 // Packages the sender could add to get the receiver to a yes: the cheapest one, two or three assets (by raw market cost)
@@ -295,26 +303,28 @@ const espnOf = pid => { if (PIDSRC !== state.players) { PIDSRC = state.players; 
 // One asset as a card: photo, name and position, team logo, age, role, games started and 30-day trend (or a pick and the prospect it buys).
 // The add-box list and the chosen asset in the deal both use it, so they look alike.
 function assetInfo(a, ctx) {
+  const at = settings().anyRoster ? ` · ${a.owner != null ? 'on ' + esc(ctx.teams.get(a.owner)?.name || '') : 'no roster'}` : '';
   if (a.type === 'player') {
     const started = a.starts && a.starts.healthy >= 3 ? `started ${a.starts.started}/${a.starts.healthy}` : '';
     const trend = a.trend ? `<span class="${a.trend > 0 ? 'up' : 'dn'}">${a.trend > 0 ? '▲' : '▼'}${Math.abs(Math.round(a.trend))} 30d</span>` : '';
     const id = espnOf(a.pid);
     return `${id ? `<img class="tph" loading="lazy" alt="" data-id="${id}" data-order="nfl,college-football" data-step="0" src="https://a.espncdn.com/i/headshots/nfl/players/full/${id}.png">` : '<span class="tph"></span>'}
       <span class="tinfo"><span class="tn">${esc(a.name)} <span class="tpos" style="background:${POS_CLR[a.pos] || '#eee'}">${a.pos}</span></span>
-      <span class="ts">${a.team ? `<img class="tlg" alt=""${imgHide} src="${teamLogo(a.team)}">${esc(a.team)}` : 'Free agent'}${a.age ? ` · ${a.age.toFixed(0)} yrs` : ''}${a.rookie ? ' · rookie' : ''}${started ? ` · ${started}` : ''} ${trend}</span></span>`;
+      <span class="ts">${a.team ? `<img class="tlg" alt=""${imgHide} src="${teamLogo(a.team)}">${esc(a.team)}` : 'Free agent'}${a.age ? ` · ${a.age.toFixed(0)} yrs` : ''}${a.rookie ? ' · rookie' : ''}${started ? ` · ${started}` : ''}${at} ${trend}</span></span>`;
   }
   const label = a.season === ctx.y0 && a.slot ? `${a.round}.${String(a.slot).padStart(2, '0')}` : ord(a.round);
   return `<span class="tph tpk">${label}</span>
     <span class="tinfo"><span class="tn">${a.season} ${a.season === ctx.y0 && a.slot ? label : ord(a.round) + ' round'}</span>
-    <span class="ts">${a.orig !== a.owner ? `via ${esc(a.origName)}` : 'own pick'}${a.proj ? ` · board: ${esc(a.proj.name)} <span class="tpos" style="background:${POS_CLR[a.proj.pos] || '#eee'}">${a.proj.pos}</span>` : ''}</span></span>`;
+    <span class="ts">${a.orig !== a.owner ? `via ${esc(a.origName)}` : 'own pick'}${at}${a.proj ? ` · board: ${esc(a.proj.name)} <span class="tpos" style="background:${POS_CLR[a.proj.pos] || '#eee'}">${a.proj.pos}</span>` : ''}</span></span>`;
 }
 
 // Everything a team could still put in the deal, with the numbers to choose by.
 function comboItems(team, deal, S, ctx) {
   const used = new Set([...deal.A, ...deal.B]);
   const items = [];
-  for (const a of team.players) if (!used.has(a.id)) items.push({ id: a.id, group: 'Players', value: baseValue(a, S, ctx), text: `${a.name} ${a.pos} ${a.team || ''}`.toLowerCase(), html: assetInfo(a, ctx) });
-  for (const a of team.picks) {
+  const every = S.anyRoster ? [...ctx.pool.values()] : [...team.players, ...team.picks];
+  for (const a of every.filter(x => x.type === 'player')) if (!used.has(a.id)) items.push({ id: a.id, group: 'Players', value: baseValue(a, S, ctx), text: `${a.name} ${a.pos} ${a.team || ''}`.toLowerCase(), html: assetInfo(a, ctx) });
+  for (const a of every.filter(x => x.type === 'pick')) {
     if (used.has(a.id)) continue;
     const v = baseValue(a, S, ctx), label = a.season === ctx.y0 && a.slot ? `${a.round}.${String(a.slot).padStart(2, '0')}` : ord(a.round);
     items.push({ id: a.id, group: 'Picks', value: v, text: `${a.season} ${label} ${a.origName} pick ${a.proj?.name || ''}`.toLowerCase(), html: assetInfo(a, ctx) });
