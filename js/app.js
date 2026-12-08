@@ -1,4 +1,4 @@
-import { state, loadAll, current, leagueFor, upcomingClass, loadMatchups, clearGradeCache } from './data.js';
+import { state, loadAll, current, leagueFor, upcomingClass, loadMatchups, clearGradeCache, ownerOrder } from './data.js';
 import * as model from './model.js';
 import * as store from './store.js';
 import * as views from './views.js';
@@ -90,6 +90,13 @@ function route() {
 }
 $('faces').checked = ui.faces;
 $('faces').addEventListener('change', e => { setFaces(e.target.checked); render({ keepScroll: true }); });
+// "My team": picks the fantasy team whose roster drives the optional positional-need score.
+function fillTeams() {
+  const sel = $('team'), keep = model.myTeam();
+  sel.innerHTML = '<option value="">— none —</option>' + ownerOrder(current()).map(o => `<option value="${o.rosterId}">${esc(o.name)}</option>`).join('');
+  sel.value = keep && ownerOrder(current()).some(o => o.rosterId === keep) ? String(keep) : '';
+}
+$('team').addEventListener('change', e => { model.setMyTeam(e.target.value ? Number(e.target.value) : null); render({ keepScroll: true }); });
 $('college').checked = ui.college;
 $('college').addEventListener('change', e => { setCollege(e.target.checked); render({ keepScroll: true }); });
 // A headshot that 404s on one ESPN path is retried on the other (pro / college); then it is dropped.
@@ -238,7 +245,7 @@ async function refresh(force) {
     model.invalidate();
     const lg = active === 'pred' ? leagueFor(season) : null;
     if (lg) await loadMatchups(lg, true);
-    buildTabs(); describe();
+    buildTabs(); describe(); fillTeams();
     if (!editor) await render({ keepScroll: true });
   } catch (e) {
     console.error(e);
@@ -273,7 +280,7 @@ addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setT
 
 try {
   await loadAll();
-  describe(); route();
+  fillTeams(); describe(); route();
   // Keep up with Sleeper: every 5 minutes, or every 30 seconds while a rookie draft is live.
   const live = () => current().draft?.status === 'drafting';
   (function tick() { setTimeout(async () => { if (!document.hidden && !editor) await refresh(false); tick(); }, live() ? 30e3 : 300e3); })();

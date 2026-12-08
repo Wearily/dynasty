@@ -134,3 +134,5 @@ body { margin: 0; display: flex; flex-direction: column; background: #fff; color
 .waffle img.logo.clg { background: #fff; border-radius: 50%; padding: 1px; box-sizing: border-box; }
 .waffle td.none { font-size: 8pt; color: #888; font-weight: normal; }
 .waffle td.c img.logo.clg { margin: 0 auto; }
+.waffle td.sq { padding: 0; text-align: center; font-size: 7pt; }
+.waffle td.sq .logo { width: 20px; height: 20px; display: block; margin: 0 auto; }

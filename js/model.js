@@ -56,6 +56,30 @@ const ageRate = age => {
 const cache = new Map();
 export const invalidate = () => cache.clear();
 
+/* ---- Draft Details source: which projected draft (or the real one) fills Team and NFL Draft Pick ---- */
+const lsGet = k => { try { return localStorage.getItem(k); } catch { return null; } };
+const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} };
+const REAL = { id: 'real', name: 'NFL Draft', note: 'The real NFL draft: filled in as picks are made (empty until it happens)' };
+export const draftSources = year => (isModelClass(year) ? [...(state.mocks?.[year]?.sources || []), REAL] : []);
+export function draftSource(year) {
+  const list = draftSources(year);
+  if (!list.length) return null;
+  const saved = lsGet(`dynasty.dsrc.${year}`);
+  const hit = list.find(s => s.id === saved);
+  if (hit) return hit;
+  return state.nflDraft[year]?.state === 'post' ? REAL : list[0];
+}
+export function cycleDraftSource(year) {
+  const list = draftSources(year), cur = draftSource(year);
+  if (list.length < 2) return;
+  lsSet(`dynasty.dsrc.${year}`, list[(list.findIndex(s => s.id === cur.id) + 1) % list.length].id);
+  invalidate();
+}
+
+/* ---- My fantasy team: switches on the optional positional-need score ---- */
+export const myTeam = () => { const v = lsGet('dynasty.team'); return v ? Number(v) : null; };
+export function setMyTeam(id) { lsSet('dynasty.team', id ? String(id) : null); invalidate(); }
+
 export function classInfo(year) {
   year = Number(year);
   if (cache.has(year)) return cache.get(year);
@@ -89,11 +113,18 @@ export function classInfo(year) {
   const teams = lg?.league.total_rosters || current().league.total_rosters || 10;
   const rounds = lg?.draft?.settings?.rounds || (seedClass && year < current().season ? 3 : current().league.settings.draft_rounds) || 4;
 
+  // Draft Details source: a projected draft (mock) fills team and pick for every player it covers; the real draft only what has happened.
+  const dsrc = isModel ? draftSource(year) : null;
+  const draftLive = nfl?.state === 'post';
+  const mockPicks = dsrc && dsrc.id !== 'real' && !draftLive ? new Map((dsrc.picks || []).map(p => [norm(p.name), p])) : null;
+  const needCtx = isModel && myTeam() ? gradeCtx.get(year)?.needs?.teams.get(myTeam()) : null;
+
   const rows = [];
   for (const s of src.values()) {
     const seed = s.seed || {}, nd = s.nfl;
     // Once the NFL draft is in the feed, a player's pos / team / pick are the feed's and can't be hand-edited.
-    const locked = nd?.overall != null;
+    const mp = mockPicks && !draftLive ? mockPicks.get(s.key) || null : null;
+    const locked = nd?.overall != null || !!mockPicks;
     const ed = { ...(edits[s.key] || {}) };
     if (locked) for (const k of ['pos', 'team', 'nflPick']) delete ed[k];
     const sp = (s.pick && byId.get(s.pick.player_id)) || sleeperClass.get(s.key);
@@ -104,10 +135,9 @@ export function classInfo(year) {
     r.espnId = nd?.espnId || sp?.espnId || null;
     r.college = nd?.college || sp?.college || seed.college || null;
     r.pos = pick('pos', nd?.pos, seed.pos, sp?.pos, s.pick?.metadata?.position);
-    r.team = pick('team', nd?.team, seed.team, teamNick(sp?.team), teamNick(s.pick?.metadata?.team));
-    r.nflPick = pick('nflPick', nd?.overall, seed.nflPick);
-    r.pickProjected = r.nflPick == null && nfl?.state === 'pre' && isNum(nd?.espnRank);
-    if (r.pickProjected) r.nflPick = nd.espnRank;
+    r.team = mockPicks ? mp?.team ?? null : pick('team', nd?.team, seed.team, teamNick(sp?.team), teamNick(s.pick?.metadata?.team));
+    r.nflPick = mockPicks ? mp?.overall ?? null : pick('nflPick', nd?.overall, seed.nflPick);
+    r.pickProjected = !!mp;
     r.on = pick('on', seed.on) ?? true;
     r.drafted = s.pick ? pickLabel(s.pick.round, s.pick.draft_slot) : null;
     r.available = !r.drafted;
@@ -121,8 +151,10 @@ export function classInfo(year) {
       const pros = (nd?.espnId && proById.get(nd.espnId)) || (sp?.espnId && proById.get(String(sp.espnId))) || proByName.get(s.key) || null;
       if (!r.espnId) r.espnId = pros?.espnId || null;
       if (!r.college) r.college = pros?.college || (pros?.collegeTeam ? `#${pros.collegeTeam}` : null);
-      const abbr = nd?.teamAbbr || abbrOf[r.team] || null;
+      const abbr = mp?.abbr || nd?.teamAbbr || abbrOf[r.team] || null;
       const sc = scoreProspect({ pros, pos: r.pos, pick: num(r.nflPick), abbr, draftYear: year, espnGrade: nd?.espnGrade, ref: state.reference, teams: state.nflTeams });
+      sc.myNeed = needCtx && needCtx[r.pos] ? needCtx[r.pos].need : null;
+      if (sc.myNeed != null) sc.why.myNeed = `Your roster's ${r.pos} need: ${needCtx[r.pos].need.toFixed(1)} (5 = neutral; weaker than your other positions scores higher)`;
       for (const k of MODEL_KEYS) r[k] = num(pick(k, sc[k]));
       r.why = sc.why;
       r.birthday = pick('birthday', pros?.dob, sp?.birth);
@@ -160,7 +192,7 @@ export function classInfo(year) {
   // No rankings entered yet (a class still months from its draft): grade against the board order instead.
   if (rows.every(r => r.rank == null)) rows.forEach((r, i) => { r.rank = i + 1; });
 
-  const info = { year, rows, weights, catWeights: cw, isModel, sort, teams, rounds, byName: new Map(rows.map(r => [r.key, r])), pre: nfl?.state === 'pre' || !nfl };
+  const info = { year, source: dsrc, rows, weights, catWeights: cw, isModel, sort, teams, rounds, byName: new Map(rows.map(r => [r.key, r])), pre: nfl?.state === 'pre' || !nfl };
   cache.set(year, info);
   return info;
 }
@@ -347,7 +379,9 @@ export async function prepareGrades(year, kind) {
     for (let s = year; s <= nflSeason; s++) seasons.push(s);
     ctx.redraft = computeRedraft(classInfo(year), await Promise.all(seasons.map(loadStats)), values);
   }
+  const first = !gradeCtx.has(year);
   gradeCtx.set(year, ctx);
+  if (first && myTeam()) invalidate();
   return ctx;
 }
 

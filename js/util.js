@@ -142,9 +142,10 @@ export function collegeStyle(t) {
 }
 export function collegeCell(name, list, compact = false) {
   const t = collegeInfo(name, list);
+  if (!t && compact) return { html: '–', style: '', title: 'No College' };
   if (!t) { const raw = String(name || ''); return { html: raw && !raw.startsWith('#') ? esc(raw) : 'No College', style: '', title: '' }; }
   const text = esc(t.loc);
-  if (compact) return { html: ui.faces ? `<img class="logo clg" loading="lazy" alt="" src="${CDN}/teamlogos/ncaa/500/${t.id}.png">` : esc(t.abbr), style: collegeStyle(t), title: t.loc };
+  if (compact) return { html: ui.faces ? `<img class="logo clg" loading="lazy" alt="" src="${CDN}/teamlogos/ncaa/500/${t.id}.png">` : esc(t.abbr), style: '', title: t.loc };
   const logo = ui.faces ? `<img class="logo clg" loading="lazy" alt="" src="${CDN}/teamlogos/ncaa/500/${t.id}.png">` : '';
   return { html: logo ? `<span class="wi">${logo}<span class="wt">${text}</span></span>` : text, style: collegeStyle(t), title: t.loc };
 }

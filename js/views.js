@@ -46,7 +46,7 @@ const dsFor = year => {
   return ui.college ? [...base.slice(0, 4), COLLEGE_COL, ...base.slice(4)] : base;
 };
 // A school cell: ESPN logo (when Faces & logos is on) and the school's colours, like the NFL team cells.
-const collegeTd = (name, cls = '', compact = false) => { const c = collegeCell(name, state.colleges?.teams, compact); return td(c.html, `b c clip${c.style ? '' : ' none'} ${cls}`.trim(), c.style, c.title ? ` title="${esc(c.title)}"` : ''); };
+const collegeTd = (name, cls = '', compact = false) => { const c = collegeCell(name, state.colleges?.teams, compact); return td(c.html, compact ? `c sq ${cls}`.trim() : `b c clip${c.style ? '' : ' none'} ${cls}`.trim(), c.style, c.title ? ` title="${esc(c.title)}"` : ''); };
 // First column of each rating section: gets the heavy left border all the way down the sheet.
 const groupStarts = year => {
   if (!model.isModelClass(year)) return new Set();
@@ -54,6 +54,14 @@ const groupStarts = year => {
   let last = null;
   for (const c of DS_MODEL) { if (c[3] && c[3] !== last) out.add(c[0]); last = c[3]; }
   return out;
+};
+// "Draft Details" cell: click to cycle through the projected drafts and the real NFL draft.
+const draftHead = (year, info, x) => {
+  const list = model.draftSources(year), src = info.source;
+  const base = `<td class="b c m fc fend` ;
+  if (list.length < 2 || !src) return `${base}" colspan="${2 + x}" rowspan="2">Draft<br>Details</td>`;
+  const tip = `${src.note || ''} — click to switch: ${list.map(s => s.name).join(' → ')}`;
+  return `${base} click"${on({ click: () => model.cycleDraftSource(year) })} colspan="${2 + x}" rowspan="2" title="${esc(tip)}">Draft Details<br><span class="note">▸ ${esc(src.name)}${src.id !== 'real' && src.picks ? '' : ''}</span></td>`;
 };
 const withBl = html => html.replace(/^<td(?: class="([^"]*)")?/, (m, c) => `<td class="${c ? c + ' ' : ''}bl"`);
 const RANKING = new Set(['adrian', 'sleeper', 'ktc', 'diff', 'avg']);
@@ -75,7 +83,8 @@ export const dsLabel = (year, key) => {
   return (dsFor(year).find(c => c[0] === key)?.[1]) || (key === 'slot' ? 'Draft' : key);
 };
 
-export function dataSource(year) {
+export async function dataSource(year) {
+  if (model.myTeam()) await model.prepareGrades(year);
   const info = model.classInfo(year), { rows, weights, sort } = info, isModel = info.isModel, DS = dsFor(year), starts = groupStarts(year), x = ui.college ? 1 : 0;
   const sep = (k, html) => (starts.has(k) ? withBl(html) : html);
   const scales = {};
@@ -98,7 +107,7 @@ export function dataSource(year) {
       })()
     : '<td class="b c" colspan="20">Draft Rating System</td>';
   const groupRow = `<tr class="frozen">${td(year, 'b c fc', 'background:#d9ead3')}
-    <td class="b c m fc fcm" colspan="2" rowspan="2">Player</td><td class="b c m fc fend" colspan="${2 + x}" rowspan="2">Draft<br>Details</td>
+    <td class="b c m fc fcm" colspan="2" rowspan="2">Player</td>${draftHead(year, info, x)}
     <td class="b c m" rowspan="2">ON<br>BOARD</td><td class="b c m" colspan="2" rowspan="2">Draft Board</td>
     <td class="b c m rk" colspan="5" rowspan="2">RANKINGS</td>${ratingHead}</tr>`;
   const total = isModel ? 0 : model.RATING_KEYS.reduce((a, k) => a + weights[k], 0);
@@ -165,7 +174,7 @@ export async function board(year, kind, idx) {
   await model.prepareGrades(year, kind);
   const b = model.board(year, kind, idx), { cls } = b;
   const g = 0, live = 0, hasDesc = kind === 'mock';
-  const C = ui.college ? 1 : 0, CW = 74;
+  const C = ui.college ? 1 : 0, CW = 30;
   const widths = [58, 72, 62, 150, ...(C ? [CW] : []), 44, 96, 46, 58, 132, ...(C ? [CW] : []), 84, 36, 96, ...(hasDesc ? [250] : [])];
   const sortKey = cls.sort.col, sortLabel = dsLabel(year, sortKey);
   const val = r => r[sortKey];
@@ -179,7 +188,7 @@ export async function board(year, kind, idx) {
   const nowTip = p => p.now ? `Re-draft rank today: ${p.now.rank} (went ${p.pickNo}). Dynasty value ${p.now.value || '—'} (${ordinal(p.now.valueRank)} in class), ${p.now.ppg.toFixed(1)} pts per game played since (${ordinal(p.now.ppgRank)})` : '';
 
   const head = `<tr class="frozen"><td class="b c" colspan="3">Pick Details${b.order.projected ? ' <span class="note">(projected order)</span>' : ''}</td><td class="b c bl" colspan="${5 + C + g + live}">Mock Draft</td><td class="b c bl${hasDesc ? '' : ' br2'}" colspan="${4 + C}">Available</td>${hasDesc ? '<td class="b c m bl2" rowspan="2">Description</td>' : ''}</tr>
-    <tr class="frozen hdr">${['Pick', 'Drafter', 'Via'].map(h => td(h, 'b')).join('')}${td('Proj', 'b bl')}${C ? td('School', 'b') : ''}${td('Pos', 'b')}${td('Team', 'b')}${td('Need', 'b', '', ` title="${esc(needTip)}"`)}${td('Grade', 'b', '', ` title="${b.hindsight ? 'Live: where the player would go in a re-draft today (dynasty value + production since) vs. where he went, adjusted for the positional need at draft time' : 'Pick vs. board rank, adjusted for positional need'}"`)}${td('Player', 'b bl')}${C ? td('School', 'b') : ''}${td(`<span class="dd"><span>${esc(sortLabel)}</span><span class="dir">${cls.sort.dir === 'asc' ? '▲' : '▼'}</span><span class="caret">▾</span></span>`, 'b clip click', '', ` title="Sort by — click to change"` + on({ menu: sortables(year).map(k => ({ label: dsLabel(year, k), on: k === sortKey, pick: () => model.toggleSort(year, k) })) }))}${td('Pos', 'b')}${td('Team', 'b')}</tr>`;
+    <tr class="frozen hdr">${['Pick', 'Drafter', 'Via'].map(h => td(h, 'b')).join('')}${td('Proj', 'b bl')}${C ? td('', 'b', '', ' title="School"') : ''}${td('Pos', 'b')}${td('Team', 'b')}${td('Need', 'b', '', ` title="${esc(needTip)}"`)}${td('Grade', 'b', '', ` title="${b.hindsight ? 'Live: where the player would go in a re-draft today (dynasty value + production since) vs. where he went, adjusted for the positional need at draft time' : 'Pick vs. board rank, adjusted for positional need'}"`)}${td('Player', 'b bl')}${C ? td('', 'b', '', ' title="School"') : ''}${td(`<span class="dd"><span>${esc(sortLabel)}</span><span class="dir">${cls.sort.dir === 'asc' ? '▲' : '▼'}</span><span class="caret">▾</span></span>`, 'b clip click', '', ` title="Sort by — click to change"` + on({ menu: sortables(year).map(k => ({ label: dsLabel(year, k), on: k === sortKey, pick: () => model.toggleSort(year, k) })) }))}${td('Pos', 'b')}${td('Team', 'b')}</tr>`;
 
   const n = Math.max(b.rows.length + 6, b.available.length + 2);
   let body = '';
