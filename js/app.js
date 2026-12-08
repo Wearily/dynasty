@@ -132,6 +132,10 @@ tabsEl.addEventListener('contextmenu', e => {
   menuEl.addEventListener('click', ev => { const o = ev.target.closest('.opt'); if (!o) return; closeMenu(); setTimeout(items[Number(o.dataset.i)].pick, 0); });
 });
 tabsEl.addEventListener('dblclick', e => { const a = e.target.closest('a[data-mock]'); if (a) { e.preventDefault(); renameTab(a); } });
+// Only one top-bar dropdown open at a time; click elsewhere closes it.
+const menus = [...document.querySelectorAll('#bar details.menu')];
+for (const d of menus) d.addEventListener('toggle', () => { if (d.open) for (const o of menus) if (o !== d) o.open = false; });
+document.addEventListener('mousedown', e => { for (const d of menus) if (d.open && !d.contains(e.target)) d.open = false; });
 $('faces').checked = ui.faces;
 $('faces').addEventListener('change', e => { setFaces(e.target.checked); render({ keepScroll: true }); });
 // "My team": picks the fantasy team whose roster drives the optional positional-need score.
