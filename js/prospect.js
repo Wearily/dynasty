@@ -13,7 +13,7 @@ export const MODEL_LABELS = {
 // both can be changed on the Data Source. A category with no data yet (e.g. team situation before the draft) drops out.
 export const MODEL_CATS = [
   { key: 'capital', label: 'Draft Capital', keys: ['capital', 'grade'], weight: 0.27, inner: { capital: 0.8, grade: 0.2 } },
-  { key: 'production', label: 'Production', keys: ['prod', 'comp', 'avail'], weight: 0.3, inner: { prod: 0.55, comp: 0.3, avail: 0.15 } },
+  { key: 'production', label: 'Production', keys: ['prod', 'comp', 'avail'], weight: 0.3, inner: { prod: 0.55, comp: 0.35, avail: 0.1 } },
   { key: 'profile', label: 'Athletic Profile', keys: ['ras', 'agePts', 'ppr'], weight: 0.18, inner: { ras: 0.4, agePts: 0.35, ppr: 0.25 } },
   { key: 'situation', label: 'Situation', keys: ['opp1', 'opp2', 'teamOff'], weight: 0.22, inner: { opp1: 0.5, opp2: 0.4, teamOff: 0.1 } },
   { key: 'position', label: 'Position Value', keys: ['posv', 'myNeed'], weight: 0.3, inner: { posv: 0.7, myNeed: 0.3 } },
