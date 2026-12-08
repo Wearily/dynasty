@@ -1,7 +1,8 @@
 // The sheet's formulas, fed by Sleeper + data files + hand-entered cells.
 import { state, current, leagueFor, ownerName, ownerOrder, lastWeek, scoredThrough, teamNick, upcomingClass, loadStats, loadValues } from './data.js';
 import * as store from './store.js';
-import { norm, isNum, num, mean, pickLabel, grade } from './util.js';
+import { norm, isNum, num, mean, pickLabel, grade, TEAM_NAME } from './util.js';
+import { MODEL_KEYS, MODEL_CATS, MODEL_WEIGHTS, CAT_WEIGHTS, scoreProspect, blend } from './prospect.js';
 
 /* ================= Data Source ================= */
 
@@ -14,16 +15,21 @@ const latestSeedClass = () => {
   return state.seed.classes[ys[ys.length - 1]];
 };
 
+// Classes with a hand-entered rating sheet (the two legacy years) keep it; newer classes are scored by the prospect model.
+export const isModelClass = year => !state.seed.classes[year];
 export function classWeights(year) {
+  if (isModelClass(year)) return Object.fromEntries(MODEL_KEYS.map(k => [k, store.get(['class', year, 'weights', k], MODEL_WEIGHTS[k])]));
   const base = (state.seed.classes[year] || latestSeedClass()).weights;
   const out = {};
   for (const k of RATING_KEYS) out[k] = store.get(['class', year, 'weights', k], base[k] ?? 0);
   return out;
 }
+export const catWeights = year => Object.fromEntries(MODEL_CATS.map(c => [c.key, store.get(['class', year, 'catWeights', c.key], CAT_WEIGHTS[c.key])]));
 export function classSort(year) {
   const saved = store.get(['class', year, 'sort']);
   if (saved) return saved;
   const s = state.seed.classes[year]?.sort;
+  if (isModelClass(year)) return { col: 'weighted', dir: 'desc' };
   return s && SEED_SORT[s.col] ? { col: SEED_SORT[s.col], dir: s.dir } : { col: 'avg', dir: 'asc' };
 }
 export function toggleSort(year, col) {
@@ -59,7 +65,10 @@ export function classInfo(year) {
   const lg = leagueFor(year);
   const byId = new Map(state.players.map(p => [p.id, p]));
   const edits = store.get(['class', year, 'rows'], {});
-  const weights = classWeights(year);
+  const weights = classWeights(year), cw = catWeights(year), isModel = isModelClass(year);
+  const proPool = state.prospects?.[year]?.players || [];
+  const proById = new Map(proPool.map(p => [p.espnId, p])), proByName = new Map(proPool.map(p => [norm(p.name), p]));
+  const abbrOf = Object.fromEntries(Object.entries(TEAM_NAME).map(([a, n]) => [n, a]));
 
   // Who is on the sheet: the saved rows, every skill player in the NFL draft file, anyone taken in the league draft, anyone typed in.
   const src = new Map();
@@ -107,15 +116,31 @@ export function classInfo(year) {
     r.ktc = num(pick('ktc', seed.ktc));
     r.diff = isNum(r.adrian) && isNum(r.sleeper) ? r.sleeper - r.adrian : null;
     r.avg = mean([r.adrian, r.sleeper, r.ktc].filter(isNum));
-    for (const k of ['value', 'floor', 'ceiling', 'room', 'skill', 'news', 'year1', 'year2', 'ppr', 'injury', 'ras', 'grade', 'bonus', 'posNeed']) r[k] = num(pick(k, seed[k]));
-    r.birthday = pick('birthday', seed.birthday, sp?.birth);
-    r.age = ageAt(r.birthday, year);
-    r.ageRate = ageRate(r.age);
-    r.capital = num(pick('capital', seed.capital, draftCapital(num(r.nflPick))));
-    const present = RATING_KEYS.filter(k => isNum(r[k]));
-    r.avgAll = mean(present.map(k => r[k]));
-    const wsum = present.reduce((a, k) => a + weights[k], 0);
-    r.weighted = wsum > 0 ? present.reduce((a, k) => a + r[k] * weights[k], 0) / wsum : null;
+    if (isModel) {
+      const pros = (nd?.espnId && proById.get(nd.espnId)) || (sp?.espnId && proById.get(String(sp.espnId))) || proByName.get(s.key) || null;
+      if (!r.espnId) r.espnId = pros?.espnId || null;
+      const abbr = nd?.teamAbbr || abbrOf[r.team] || null;
+      const sc = scoreProspect({ pros, pos: r.pos, pick: num(r.nflPick), abbr, draftYear: year, espnGrade: nd?.espnGrade, ref: state.reference, teams: state.nflTeams });
+      for (const k of MODEL_KEYS) r[k] = num(pick(k, sc[k]));
+      r.why = sc.why;
+      r.birthday = pick('birthday', pros?.dob, sp?.birth);
+      r.age = ageAt(r.birthday, year) ?? sc.age ?? null;
+      r.ageEst = !r.birthday && sc.ageEst;
+      const b = blend(r, weights, cw);
+      r.weighted = b.overall;
+      for (const c of MODEL_CATS) r[`c_${c.key}`] = b.cats[c.key];
+      r.avgAll = mean(MODEL_KEYS.filter(k => k !== 'bonus' && isNum(r[k])).map(k => r[k]));
+    } else {
+      for (const k of ['value', 'floor', 'ceiling', 'room', 'skill', 'news', 'year1', 'year2', 'ppr', 'injury', 'ras', 'grade', 'bonus', 'posNeed']) r[k] = num(pick(k, seed[k]));
+      r.birthday = pick('birthday', seed.birthday, sp?.birth);
+      r.age = ageAt(r.birthday, year);
+      r.ageRate = ageRate(r.age);
+      r.capital = num(pick('capital', seed.capital, draftCapital(num(r.nflPick))));
+      const present = RATING_KEYS.filter(k => isNum(r[k]));
+      r.avgAll = mean(present.map(k => r[k]));
+      const wsum = present.reduce((a, k) => a + weights[k], 0);
+      r.weighted = wsum > 0 ? present.reduce((a, k) => a + r[k] * weights[k], 0) / wsum : null;
+    }
     r.rank = isNum(r.adrian) ? r.adrian : isNum(r.avg) ? Math.round(r.avg) : null;
     rows.push(r);
   }
@@ -133,7 +158,7 @@ export function classInfo(year) {
   // No rankings entered yet (a class still months from its draft): grade against the board order instead.
   if (rows.every(r => r.rank == null)) rows.forEach((r, i) => { r.rank = i + 1; });
 
-  const info = { year, rows, weights, sort, teams, rounds, byName: new Map(rows.map(r => [r.key, r])), pre: nfl?.state === 'pre' || !nfl };
+  const info = { year, rows, weights, catWeights: cw, isModel, sort, teams, rounds, byName: new Map(rows.map(r => [r.key, r])), pre: nfl?.state === 'pre' || !nfl };
   cache.set(year, info);
   return info;
 }

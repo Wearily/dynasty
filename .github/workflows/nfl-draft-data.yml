@@ -1,5 +1,5 @@
 name: Refresh NFL draft data
-# Rebuilds data/nfl-draft-<year>.json for the upcoming rookie class from ESPN
+# Rebuilds data/nfl-draft-<year>.json, prospects-<year>.json, nfl-teams.json and reference.json for the upcoming rookie class
 # (prospect board before the NFL draft, real picks after it) and commits any change.
 on:
   schedule:
@@ -20,6 +20,10 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/build-nfl-draft.mjs ${{ inputs.years }}
+      # Prospect model inputs: college stats + game logs (ESPN), NFL rosters + contracts (Sleeper, ESPN), historical yardsticks (nflverse).
+      - run: node scripts/build-prospects.mjs ${{ inputs.years }}
+      - run: node scripts/build-nfl-teams.mjs
+      - run: node scripts/build-reference.mjs
       - name: Commit if changed
         run: |
           git config user.name "github-actions[bot]"

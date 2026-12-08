@@ -10,7 +10,8 @@ Pick a season at the top; each season has:
 
 | Sheet | Comes from |
 | --- | --- |
-| Data Source | Rookie class: names, positions, teams and NFL picks from `data/nfl-draft-<year>.json`; birthdays, Sleeper rank and league-draft pick from Sleeper; everything else is typed in. |
+| Data Source | Rookie class: names, positions, teams and NFL picks from `data/nfl-draft-<year>.json`; Sleeper rank and league-draft pick from Sleeper. The two legacy classes ('25, '26) keep their hand-entered rating columns. Newer classes ('27 on) are scored by the prospect model below. |
+| Prospect model | Rating **categories** (Draft Capital, Production, Athletic Profile, Situation, Scout), each with its own weight, and components inside each category with their own weights; both rows are editable in the header. Components are 0-10 percentiles against real data; empty ones (e.g. team situation before the draft) drop out of the overall. Hover a header for what it measures and a cell for the numbers behind it. Any cell can be overridden by typing. |
 | Mock 1 | Draft order and pick ownership from Sleeper; the picks are typed in. |
 | Real Results | The league's rookie draft on Sleeper (updates live while drafting). |
 | Grade | One grade per pick, nudged by the drafter's positional need (relative to the rest of that roster, 5 = neutral; from the prior season's roster production in Sleeper stats, plus FantasyCalc dynasty value for the draft still to come). Before a draft: pick vs. board rank. After it: live hindsight — where the player would go in a re-draft today (60% FantasyCalc 1-QB dynasty value, 40% points per game played since) vs. where he went. |
@@ -27,4 +28,11 @@ Pick a season at the top; each season has:
 
 ## Not automated yet
 
-KTC rank, RAS and NFL Grade are typed in (KTC has no public feed; combine-based RAS is a possible later addition).
+KTC rank is typed in (KTC has no public feed). The NFL.com draft grade is not available anywhere readable; the model uses ESPN's own prospect grade instead.
+
+### Prospect model inputs
+- **Draft Capital** — expected career value of the draft slot by position (nflverse draft history 2000-2021, smoothed and made monotone; QBs discounted for a 1-QB league), plus ESPN's prospect grade.
+- **Production** — college PPR points per team game, share of the offense and efficiency (last three seasons, recent weighted more) as percentiles of the prospect pool; **vs Competition** re-weights every game by opponent win % and looks at production against winning teams and schedule strength (ESPN game logs); **Availability** is games played vs. team games.
+- **Athletic Profile** — own RAS-style score (size, speed, explosion, agility, strength) against every same-position combine since 2000 (nflverse); age on draft day against drafted players at the position (estimated from class year when ESPN has no birthday); PPR fit (catches per game, rushing for QBs).
+- **Situation** (once a team is known) — Year 1 opportunity from the players ahead of him on the depth chart (production per game, availability, age curve, injury), softened by draft capital; Future opportunity using ages and contract years remaining from ESPN; team offense volume and run/pass lean.
+- Built by `scripts/build-prospects.mjs`, `build-nfl-teams.mjs` and `build-reference.mjs` (refreshed daily by the workflow); scoring lives in `js/prospect.js`.
