@@ -3,7 +3,7 @@
 import { state, current, leagueFor, ownerStyle, loadMatchups, upcomingClass } from './data.js';
 import * as model from './model.js';
 import { MODEL_KEYS, MODEL_CATS, MODEL_LABELS, MODEL_SHORT, MODEL_HELP } from './prospect.js';
-import { esc, isNum, num, fixed, loose, pct, usDate, isoDate, scale2, scale3, teamStyle, yy, TEAM_NAME, withFace, withLogo, ui, collegeCell } from './util.js';
+import { esc, norm, isNum, num, fixed, loose, pct, usDate, isoDate, scale2, scale3, teamStyle, yy, TEAM_NAME, withFace, withLogo, ui, collegeCell } from './util.js';
 
 export const handlers = new Map();
 let nextId = 0;
@@ -181,7 +181,8 @@ export async function board(year, kind, idx) {
   const shade = scale2(b.available.map(val), cls.sort.dir === 'asc');
   const needShade = scale2([0, 10], false);
   const fmtVal = v => (isNum(v) ? (sortKey === 'avg' || sortKey === 'age' ? v.toFixed(1) : Number.isInteger(v) ? String(v) : v.toFixed(2)) : esc(v ?? ''));
-  const names = b.available.map(r => ({ label: r.name, pos: r.pos, college: r.college }));
+  // Mock entry also offers the college pool: picking someone not on the sheet yet adds him to the class.
+  const names = [...b.available.map(r => ({ label: r.name, pos: r.pos, college: r.college })), ...(kind === 'mock' ? model.suggestions(year) : [])];
   const nd = b.needs;
   const needTip = nd ? `How badly the drafter needed this position relative to the rest of their own roster (5 = neutral; a team strong everywhere is not penalised). Ranks each roster's top ${Object.entries(nd.starters).map(([p, k]) => `${k} ${p}`).join(' / ')} from the ${nd.season} season by points per game (missed games count against)${nd.usesValue ? ' and by current dynasty value' : ''}. The grade moves about one step for every 3–5 points of need.` : '';
   const roomTip = (p) => p.room ? `${esc(p.owner)} ${p.pos} room going in: ${p.room.ppg.toFixed(1)} PPG (${ordinal(p.room.ppgRank)} of ${nd.teams.size})${p.room.valueRank ? `, dynasty value ${ordinal(p.room.valueRank)}` : ''}` : '';
@@ -197,7 +198,7 @@ export async function board(year, kind, idx) {
     let left;
     if (p) {
       const proj = kind === 'mock'
-        ? td(withFace(esc(p.player), p.espnId, !!p.team), 'bl edit', '', on({ value: p.player, list: names, commit: t => [...b.path, 'picks', p.label, t.trim() || null] }))
+        ? td(withFace(esc(p.player), p.espnId, !!p.team), 'bl edit', '', on({ value: p.player, list: names, commit: t => { const nm = t.trim(); if (nm && !cls.byName.has(norm(nm))) model.addPlayer(year, nm); return [...b.path, 'picks', p.label, nm || null]; } }))
         : td(withFace(esc(p.player), p.espnId, !!p.team), 'bl');
       left = td(p.label, 'c', roundBg(p.round)) + owner(p.owner) + (p.via === '-' ? td('-') : owner(p.via)) + proj + (C ? (p.player ? collegeTd(p.college, '', true) : td()) : '') + td(esc(p.pos)) + td(withLogo(esc(p.team), p.team), 'b c', teamStyle(p.team))
         + td(isNum(p.need) ? p.need.toFixed(1) : '', 'r', isNum(p.need) ? `background:${needShade(p.need)}` : '', p.room ? ` title="${roomTip(p)}"` : '')
