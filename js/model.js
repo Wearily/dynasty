@@ -1,7 +1,7 @@
 // The sheet's formulas, fed by Sleeper + data files + hand-entered cells.
 import { state, current, leagueFor, ownerName, ownerOrder, lastWeek, scoredThrough, teamNick, upcomingClass, loadStats, loadValues } from './data.js';
 import * as store from './store.js';
-import { norm, isNum, num, mean, pickLabel, grade, TEAM_NAME } from './util.js';
+import { norm, editDistance, isNum, num, mean, pickLabel, grade, TEAM_NAME } from './util.js';
 import { MODEL_KEYS, MODEL_CATS, MODEL_WEIGHTS, CAT_WEIGHTS, scoreProspect, blend } from './prospect.js';
 
 /* ================= Data Source ================= */
@@ -102,7 +102,19 @@ export function classInfo(year) {
     if (!src.has(key)) src.set(key, { key, name });
     Object.assign(src.get(key), part);
   };
-  for (const p of seedClass?.players || []) touch(p.name, { seed: p });
+  // The sheet's spelling can differ from the feed's ("Boerkicher" / "Boerkircher", "Jaylen" / "Jaylin"): a sheet player with no exact
+  // name match joins the one unmatched feed player at the same position whose name is within two edits.
+  const feedKeys = new Set((nfl?.players || []).map(p => norm(p.name)));
+  const claimed = new Set((seedClass?.players || []).map(p => norm(p.name)).filter(k => feedKeys.has(k)));
+  const alias = new Map();
+  for (const p of seedClass?.players || []) {
+    const k = norm(p.name);
+    if (feedKeys.has(k)) continue;
+    const near = (nfl?.players || []).filter(f => !claimed.has(norm(f.name)) && (!p.pos || f.pos === p.pos) && editDistance(k, norm(f.name)) <= 2)
+      .sort((a, b) => editDistance(k, norm(a.name)) - editDistance(k, norm(b.name)))[0];
+    if (near) { claimed.add(norm(near.name)); alias.set(k, near.name); }
+  }
+  for (const p of seedClass?.players || []) touch(alias.get(norm(p.name)) || p.name, { seed: p });
   for (const p of nfl?.players || []) if (p.pos !== 'FB' || src.has(norm(p.name))) touch(p.name, { nfl: p });
   for (const pk of lg?.picks || []) {
     const name = `${pk.metadata?.first_name || ''} ${pk.metadata?.last_name || ''}`.trim();
@@ -129,7 +141,7 @@ export function classInfo(year) {
     if (locked) for (const k of ['pos', 'team', 'nflPick']) delete ed[k];
     const sp = (s.pick && byId.get(s.pick.player_id)) || sleeperClass.get(s.key);
     const pick = (k, ...rest) => { for (const v of [ed[k], ...rest]) if (v !== undefined && v !== null && v !== '') return v; return null; };
-    const r = { key: s.key, id: sp?.id || s.pick?.player_id || null, name: seed.name || nd?.name || sp?.name || s.name, added: !!s.added && !s.seed && !s.nfl && !s.pick };
+    const r = { key: s.key, id: sp?.id || s.pick?.player_id || null, name: nd?.name || seed.name || sp?.name || s.name, added: !!s.added && !s.seed && !s.nfl && !s.pick };
     r.locked = locked;
     r.edited = new Set(Object.keys(ed).filter(k => ed[k] != null && ed[k] !== ''));
     r.espnId = nd?.espnId || sp?.espnId || null;
