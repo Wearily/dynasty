@@ -20,10 +20,10 @@ function body(d) {
   const out = [];
   for (const sec of d.sections) {
     const titleHit = toks.length && hit(`${sec.n}. ${sec.title}`);
-    const lines = sec.lines.filter(l => !toks.length || titleHit || hit(`${l.id || ''} ${l.t}`));
+    const lines = sec.lines.filter(l => !toks.length || titleHit || hit(`${l.id || ''} ${l.label || ''} ${l.t}`));
     if (toks.length && !titleHit && !lines.length) continue;
-    out.push(`<section class="rsec" id="r-${sec.n}"><h3><span class="rn">${sec.n}</span> ${mark(linkify(sec.title), toks)}</h3>
-      ${lines.map(l => `<p class="rl d${l.d}"${l.id ? ` id="r-${l.id}"` : ''}>${l.id ? `<a class="rid" href="#" data-copy="${l.id}" title="Rule ${l.id}">${l.id}</a>` : ''}${mark(linkify(l.t), toks)}</p>`).join('')}</section>`);
+    out.push(`<section class="rsec" id="r-${sec.n}"><h3><span class="rn">${sec.roman}</span> ${mark(linkify(sec.title), toks)}</h3>
+      ${lines.map(l => `<p class="rl d${l.d}${l.bold ? ' rb' : ''}"${l.id ? ` id="r-${l.id}"` : ''}>${l.label ? `<a class="rid" href="#" data-copy="${l.id || ''}" title="${l.id ? `Rule ${l.id} (click to copy)` : ''}">${l.label}</a>` : ''}${mark(linkify(l.t), toks)}</p>`).join('')}</section>`);
   }
   return out.join('') || '<p class="tsub">No rule matches that.</p>';
 }
@@ -31,14 +31,14 @@ function body(d) {
 export async function html() {
   const d = await load();
   return `<div class="rules">
-    <aside class="rtoc"><h3>Rulebook</h3>${d.sections.map(s => `<a href="#" data-goto="r-${s.n}">${s.n}. ${esc(s.title.replace(/\s*\[.*$/, ''))}</a>`).join('')}</aside>
+    <aside class="rtoc"><h3>Rulebook</h3>${d.sections.map(s => `<a href="#" data-goto="r-${s.n}">${s.roman}. ${esc(s.title.replace(/\s*\[.*$/, ''))}</a>`).join('')}</aside>
     <div class="rmain">
       <h2>UHS Dynasty rules</h2>
       <p class="tsub">${esc(d.updated)} · rules change only with the commissioner and a majority of the league (rule 1).</p>
-      <div class="rhead">${d.header.filter(h => !/^Current League|^\*/.test(h) && !/Fantasy Football Rules/.test(h)).map(h => `<span>${esc(h)}</span>`).join('')}</div>
+      <div class="rhead">${d.header.map(h => `<span>${esc(h)}</span>`).join('')}<span>Members: ${d.members.map(esc).join(', ')}</span></div>
       <input id="rq" class="rsearch" type="search" placeholder="Search the rules (try tanking, taxi, buy-in, 10.e)…" value="${esc(QUERY)}" autocomplete="off">
       <div id="rbody">${body(d)}</div>
-      <p class="tsub rfoot">${d.footer.slice(-3, -1).map(esc).join(' ')}</p>
+      <p class="tsub rfoot">${esc(d.footer.filter(x => /final word|signing below|be bound/.test(x)).join(' '))}</p>
     </div></div>`;
 }
 
