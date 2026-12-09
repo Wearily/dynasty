@@ -485,22 +485,25 @@ const HIST = { items: [], plan: null, done: false, busy: false, byId: null, stat
 const REPL = { QB: 15, RB: 8, WR: 8, TE: 6 }, PAR_VALUE = 22, PAR_CAP = 9000;
 const parValue = par => clamp(par * PAR_VALUE, 0, PAR_CAP);
 function histRecord(pid, pos, tr) {
-  const repl = REPL[pos]; if (repl == null) return { since: 0, sincePts: 0, sinceGp: 0, before: null };
+  const repl = REPL[pos]; if (repl == null) return { since: 0, sincePts: 0, sinceGp: 0, elapsed: 0, before: null };
   const y0 = tr.lg.season, now = Number(state.nfl.season), wk = Number(state.nfl.week) || 18, leg = tr.t.leg || 1;
-  let since = 0, sincePts = 0, sinceGp = 0;
+  let since = 0, sincePts = 0, sinceGp = 0, elapsed = 0;   // elapsed: NFL games that have gone by since the trade, played or missed
   for (let y = y0; y <= now; y++) {
+    elapsed += y === y0 ? (y === now ? Math.max(0, wk - 1 - leg) : leg <= 1 ? 17 : Math.max(0, 17 - leg)) : y === now ? Math.max(0, wk - 1) : 17;
     const st = HIST.stats.get(y)?.get(String(pid)); if (!st) continue;
     const frac = y === y0 ? (y === now ? clamp((wk - leg) / Math.max(1, wk), 0, 1) : leg <= 1 ? 1 : clamp((18 - leg) / 18, 0, 1)) : 1;
     since += Math.max(0, (st.pts - repl * st.gp) * frac); sincePts += st.pts * frac; sinceGp += st.gp * frac;
   }
   const pr = HIST.stats.get(y0 - 1)?.get(String(pid));
-  return { since, sincePts, sinceGp, before: pr && pr.gp >= 4 ? Math.max(0, pr.pts - repl * pr.gp) : null };
+  return { since, sincePts, sinceGp, elapsed, before: pr && pr.gp >= 4 ? Math.max(0, pr.pts - repl * pr.gp) : null };
 }
 // Today's value counts most, what the market had likely seen by then (the year before) a little, and what he did since a good deal.
 // What he has done since only counts as far as there is a sample: its weight grows with games played (full at 25) and it is a per-season pace,
 // so a trade from last week is judged on today's value and last year's production, not on zero games.
-const sinceOf = rec => (rec && rec.sinceGp >= 1 ? { v: parValue((rec.since / rec.sinceGp) * 17), w: 0.35 * clamp(rec.sinceGp / 25, 0, 1) } : { v: null, w: 0 });
-const blend = (now, then, since) => { const parts = [[0.5, now], [0.2, then], [since?.w || 0, since?.v ?? null]].filter(x => x[1] != null && x[0] > 0);
+// Production is points over replacement per game that went by (games missed to injury or a release count as nothing), so a few good weeks
+// before an injury or a cut cannot pass for a season, and a trade from last week has almost no say.
+const sinceOf = rec => (rec && rec.elapsed >= 1 ? { v: parValue((rec.since / rec.elapsed) * 17), w: 0.35 * clamp(rec.elapsed / 25, 0, 1) } : { v: null, w: 0 });
+const blend = (now, then, since, nowW = 0.5) => { const parts = [[nowW, now], [0.2, then], [since?.w || 0, since?.v ?? null]].filter(x => x[1] != null && x[0] > 0);
   if (!parts.length) return 0; return parts.reduce((a, [w, v]) => a + w * v, 0) / parts.reduce((a, [w]) => a + w, 0); };
 const GRADES = [[0.30, 'A+'], [0.20, 'A'], [0.12, 'A-'], [0.07, 'B+'], [0.02, 'B'], [-0.02, 'B-'], [-0.07, 'C+'], [-0.12, 'C'], [-0.2, 'C-'], [-0.3, 'D']];
 const gradeOf = g => (GRADES.find(([t]) => g >= t) || [0, 'F'])[1];
@@ -542,7 +545,7 @@ function histAssets(tr, rid, ctx, S, mode) {
     const asset = a ? { ...a, owner: null, hist: true } : { type: 'player', id: `p:${pid}`, pid: String(pid), name: sp?.name || `Player ${pid}`, pos: sp?.pos || '', team: sp?.team || null, age: null, rookie: false, value: 0, trend: 0, owner: null, hist: true };
     const r = histRecord(pid, asset.pos, tr);
     asset.rec = r; asset.inMkt = !!a;
-    if (mode === 'context') { asset.value = blend(a ? asset.value : null, r.before != null ? parValue(r.before) : null, sinceOf(r)); asset.trend = 0; }
+    if (mode === 'context') { asset.value = blend(a ? asset.value : 0, r.before != null ? parValue(r.before) : null, sinceOf(r), a ? 0.5 : 0.25); asset.trend = 0; }   // no market price today (cut, retired, unrostered) still says something, but less than a live price
     return asset;
   };
   const drafted = d => {
@@ -556,7 +559,7 @@ function histAssets(tr, rid, ctx, S, mode) {
     const m = dl?.picks?.find(x => x.round === d.round && origOf(x) === d.roster_id);
     return m ? { label: `${m.round}.${String(m.draft_slot).padStart(2, '0')}`, pid: m.player_id, drafted: { name: [m.metadata?.first_name, m.metadata?.last_name].filter(Boolean).join(' ') || 'Unknown', pos: m.metadata?.position || '' } } : {};
   };
-  const pick = d => { const a = pickBase(d); const dr = drafted(d); if (mode === 'context' && dr.pid) { const pv = baseValue(a, S, ctx), pl = player(dr.pid); a.fixed = blend(pl.rec && pl.inMkt === false ? null : pl.value, pv, sinceOf(pl.rec)); } return a; };
+  const pick = d => { const a = pickBase(d); const dr = drafted(d); if (mode === 'context' && dr.pid) { const pv = baseValue(a, S, ctx), pl = player(dr.pid); a.fixed = blend(pl.inMkt === false ? 0 : pl.value, pv, sinceOf(pl.rec), pl.inMkt === false ? 0.25 : 0.5); } return a; };
   const pickBase = d => ({ type: 'pick', hist: true, ...(drafted(d).drafted ? { drafted: drafted(d).drafted, pickLabel: drafted(d).label } : {}), id: `h:${d.season}:${d.round}:${d.roster_id}`, season: Number(d.season), round: d.round, slot: 0, orig: d.roster_id, origName: ownerName(lg, d.roster_id), owner: d.owner_id, weakRank: Math.ceil(ctx.n / 2) });
   const get = [...Object.entries(t.adds || {}).filter(([, r]) => r === rid).map(([pid]) => player(pid)), ...(t.draft_picks || []).filter(d => d.owner_id === rid).map(pick)];
   const give = [...Object.entries(t.drops || {}).filter(([, r]) => r === rid).map(([pid]) => player(pid)), ...(t.draft_picks || []).filter(d => d.previous_owner_id === rid).map(pick)];
@@ -593,7 +596,7 @@ function histCard(tr, ctx, S) {
 
 function histHtml(ctx, S) {
   return `<section class="thist"><h3>Past trades</h3><div class="tbar"><label><input type="radio" name="hmode" value="market"${histMode() === 'market' ? ' checked' : ''}> Market grade</label> <label><input type="radio" name="hmode" value="context"${histMode() === 'context' ? ' checked' : ''}> Contextual grade</label></div>
-    <p class="tsub">${histMode() === 'market' ? "Today's market values, team context off: who won on value alone." : "Each team's own view: lineup fit and contender or rebuilder window (current roster as a stand-in for then), with value blended from today's market (50%), what the player had done the year before (20%) and, as games pile up, his scoring pace since the trade (up to 35%, full weight after about 25 games)."} Market grade counts players who have left the league as zero; contextual grade values them by what they did.</p>
+    <p class="tsub">${histMode() === 'market' ? "Today's market values, team context off: who won on value alone." : "Each team's own view: lineup fit and contender or rebuilder window (current roster as a stand-in for then), with value blended from today's market (50%), what the player had done the year before (20%) and, as games go by, his scoring per game since the trade (up to 35%, full weight after about 25 games; games missed count as nothing). A player with no market price today counts the market at half weight."} Market grade counts players who have left the league as zero; contextual grade values them by what they did.</p>
     <div id="hlist">${HIST.items.map(tr => histCard(tr, ctx, S)).join('')}</div>
     <div id="hsent" class="tsub">${HIST.done ? (HIST.items.length ? 'That is every trade.' : 'No trades yet.') : 'Loading more…'}</div></section>`;
 }
@@ -642,7 +645,7 @@ export function mount(root) {
       const clash = tkeys(d).find(o => o !== k && d[o.toLowerCase()] === d[tk]);
       if (clash) { const ck = clash.toLowerCase(); d[ck] = keep && old !== d[tk] ? old : [...CTX.teams.keys()].find(i => !tkeys(d).some(o => d[o.toLowerCase()] === i)); if (!keep) d[clash] = []; }
     });
-    else if (t.name === 'hmode') { store.set(['trade', 'histMode'], t.value); const S = settings(); root.querySelector('#hlist').innerHTML = HIST.items.map(tr => histCard(tr, CTX, S)).join(''); const sub = root.querySelector('.thist > .tsub'); if (sub) sub.textContent = t.value === 'market' ? "Today's market values, team context off: who won on value alone. Market grade counts players who have left the league as zero; contextual grade values them by what they did." : "Each team's own view: lineup fit and contender or rebuilder window (current roster as a stand-in for then), with value blended from today's market (50%), what the player had done the year before (20%) and, as games pile up, his scoring pace since the trade (up to 35%, full weight after about 25 games). Market grade counts players who have left the league as zero; contextual grade values them by what they did."; }
+    else if (t.name === 'hmode') { store.set(['trade', 'histMode'], t.value); const S = settings(); root.querySelector('#hlist').innerHTML = HIST.items.map(tr => histCard(tr, CTX, S)).join(''); const sub = root.querySelector('.thist > .tsub'); if (sub) sub.textContent = t.value === 'market' ? "Today's market values, team context off: who won on value alone. Market grade counts players who have left the league as zero; contextual grade values them by what they did." : "Each team's own view: lineup fit and contender or rebuilder window (current roster as a stand-in for then), with value blended from today's market (50%), what the player had done the year before (20%) and, as games go by, his scoring per game since the trade (up to 35%, full weight after about 25 games; games missed count as nothing). A player with no market price today counts the market at half weight. Market grade counts players who have left the league as zero; contextual grade values them by what they did."; }
     else if (t.name === 'snd') upd(d => { d.sender = t.value; });
     else if (t.matches('[data-tog]')) { setS(t.dataset.tog, t.checked); rerender(); }
     else if (t.matches('[data-s]')) { setS(t.dataset.s, Number(t.value)); BOARD = null; rerender(); }
