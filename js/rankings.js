@@ -13,10 +13,13 @@ async function rows() {
   const list = [...ctx.pool.values()].filter(a => a.type === 'player' && a.value > 0 && /^(QB|RB|WR|TE)$/.test(a.pos));
   list.sort((a, b) => b.value - a.value);
   const cnt = {};
-  let tier = 1;
+  let tier = 1, size = 0;
   list.forEach((a, i) => {
     a.rank = i + 1; a.prank = (cnt[a.pos] = (cnt[a.pos] || 0) + 1);
-    if (i && list[i - 1].value - a.value > Math.max(0.05 * list[i - 1].value, 1)) tier++;
+    // Top tiers break on big drops; deeper down the same drop is a smaller share of the value, so the threshold tightens with depth and tiers stay a handful of players wide.
+    const prev = list[i - 1], gap = prev ? prev.value - a.value : 0, cut = Math.max(0.05 * (prev?.value || 0) * (i < 24 ? 1 : 0.4), 1);
+    if (i && gap > cut && (i < 24 || size >= 4)) { tier++; size = 0; }
+    size++;
     a.tier = tier;
     a.ownerName = a.owner != null ? ownerName(lg, a.owner) : '';
   });
