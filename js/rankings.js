@@ -3,6 +3,7 @@ import * as trade from './trade.js';
 import { ownerName, ownerStyle, current } from './data.js';
 import { esc } from './util.js';
 
+const FA = 'Free agent';
 const POS = ['All', 'QB', 'RB', 'WR', 'TE', 'Rookies'];
 const COLS = [['rank', '#'], ['name', 'Player'], ['pos', 'Pos'], ['prank', 'Pos rank'], ['team', 'NFL'], ['age', 'Age'], ['owner', 'Owner'], ['value', 'Value'], ['trend', 'Trend']];
 let ST = { pos: 'All', who: 'all', owner: '', q: '', sort: 'value', dir: -1, limit: 150 }, ROWS = null;
@@ -29,7 +30,7 @@ function tableHtml() {
   const q = ST.q.trim().toLowerCase();
   let list = ROWS.filter(a => (ST.pos === 'All' || (ST.pos === 'Rookies' ? a.rookie : a.pos === ST.pos))
     && (ST.who === 'all' || (ST.who === 'rostered' ? a.owner != null : a.owner == null))
-    && (!ST.owner || a.ownerName === ST.owner) && (!q || a.name.toLowerCase().includes(q) || (a.team || '').toLowerCase() === q));
+    && (!ST.owner || (ST.owner === FA ? a.owner == null : a.ownerName === ST.owner)) && (!q || a.name.toLowerCase().includes(q) || (a.team || '').toLowerCase() === q));
   const k = ST.sort, d = ST.dir;
   list = [...list].sort((a, b) => { const x = key(a, k), y = key(b, k); if (x == null || x === '') return 1; if (y == null || y === '') return -1; return (typeof x === 'string' ? x.localeCompare(y) : x - y) * d || a.rank - b.rank; });
   const shown = list.slice(0, ST.limit);
@@ -51,7 +52,7 @@ export async function html() {
   return `<div class="lg"><h2>Dynasty Rankings</h2><p class="tsub">Every priced player ranked by the same dynasty values the trade calculator uses. Tiers break where the value drops sharply. Trend is the market's 30-day move. Click a column to sort.</p>
   <div class="rkbar">${POS.map(p => `<button type="button" data-pos="${p}" class="${ST.pos === p ? 'on' : ''}">${p}</button>`).join('')}
   <select data-who><option value="all">All players</option><option value="rostered"${ST.who === 'rostered' ? ' selected' : ''}>Rostered</option><option value="fa"${ST.who === 'fa' ? ' selected' : ''}>Free agents</option></select>
-  <select data-owner><option value="">All owners</option>${owners.map(o => `<option${ST.owner === o ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>
+  <select data-owner><option value="">All owners</option><option${ST.owner === FA ? ' selected' : ''}>${FA}</option>${owners.map(o => `<option${ST.owner === o ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>
   <input type="search" data-q placeholder="Search player or team" value="${esc(ST.q)}"></div><div id="rkbody">${tableHtml()}</div></div>`;
 }
 
