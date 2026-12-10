@@ -4,6 +4,7 @@ import * as store from './store.js';
 import * as trade from './trade.js';
 import * as league from './league.js';
 import * as rules from './rules.js';
+import * as rankings from './rankings.js';
 import * as views from './views.js';
 import { yy, esc, ui, setFaces, setCollege, collegeLogo } from './util.js';
 
@@ -24,6 +25,7 @@ function buildTabs() {
   if (leagueFor(y)?.draft && leagueFor(y).draft.status !== 'pre_draft') list.push({ id: 'results', label: `${yy(y)} Real Results`, render: () => views.board(y, 'results') });
   list.push({ id: 'order', label: `${yy(y)} Draft Order`, render: () => views.draftOrderView(y) });
   list.push({ id: 'pred', label: `${season}-${String(season + 1).slice(3)} Predictions`, render: () => views.predictionsView(season), tall: true });
+  list.push({ id: 'rank', label: 'Dynasty Rankings', panel: true, render: () => rankings.html(), mount: rankings.mount });
   list.push({ id: 'power', label: 'Power Rankings', panel: true, render: () => league.powerHtml(season), mount: league.mountPower });
   list.push({ id: 'odds', label: 'Standings & Odds', panel: true, render: () => league.oddsHtml(season) });
   list.push({ id: 'trade', label: 'Trade Calculator', panel: true, render: () => trade.html() });

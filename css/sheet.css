@@ -256,3 +256,16 @@ body { margin: 0; display: flex; flex-direction: column; background: #fff; color
 .rflash { animation: rflash 2.4s ease-out; } @keyframes rflash { 0%, 60% { background: #fff3a3; } 100% { background: transparent; } }
 .rlink { color: #1a73e8; } mark { background: #fff3a3; }
 @media (max-width: 1000px) { .rules { flex-direction: column; } .rtoc { position: static; width: auto; flex-direction: row; flex-wrap: wrap; } .lgt { display: block; overflow-x: auto; } }
+
+/* dynasty rankings */
+.rkbar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+.rkbar button { border: 1px solid #dadce0; background: #fff; border-radius: 14px; padding: 3px 12px; cursor: pointer; font: inherit; }
+.rkbar button.on { background: #1a73e8; color: #fff; border-color: #1a73e8; }
+.rkbar select, .rkbar input { font: inherit; padding: 3px 6px; border: 1px solid #dadce0; border-radius: 4px; }
+.rkt th.srt { cursor: pointer; user-select: none; }
+.rkt td.nm { font-weight: 500; }
+.rkt .tierrow td { background: #f1f3f4; font-weight: 600; color: #5f6368; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+.rkt .up { color: #188038; } .rkt .dn { color: #d93025; } .rkt .flat { color: #80868b; }
+.rkt .rk { background: #fbbc04; color: #202124; border-radius: 3px; padding: 0 3px; font-size: 10px; font-weight: 700; }
+.rkt .pp { border-radius: 3px; padding: 1px 5px; font-size: 11px; font-weight: 600; background: #e8eaed; }
+.rkt .pp.QB { background: #fad2cf; } .rkt .pp.RB { background: #ceead6; } .rkt .pp.WR { background: #d2e3fc; } .rkt .pp.TE { background: #feefc3; }
