@@ -344,7 +344,7 @@ export async function predictionsView(season) {
   // Green / red = real result; italic tint = your pick; ✓ / ✗ = whether the pick was right. Click a cell to pick.
   const s0 = FROZEN_ROWS + 1;
   const a = p.accuracy;
-  span(s0, 0, 1, td('<b>Schedule</b> <span class="note">click a cell to predict</span>', 'clip', '', ' colspan="3"')); put(s0, 1, ''); put(s0, 2, '');
+  span(s0, 0, 1, td('<b>Schedule</b> <span class="note">W/L = row team</span>', 'clip', '', ' colspan="3"')); put(s0, 1, ''); put(s0, 2, '');
   put(s0, 4, td('<i><u>Predictions</u></i>', 'gold l', 'background:#ffff00'));
   put(s0, 5, td(`${a.right}-${a.wrong}`, 'b r gold', 'background:#ffff00'));
   put(s0, 6, td(pct(a.pct), 'b gold rr', isNum(a.pct) ? `background:${scale3([0, 1], 0.5)(a.pct)}` : ''));
@@ -357,13 +357,13 @@ export async function predictionsView(season) {
       if (!g) return put(s0 + 2 + ri, i + 1, td());
       const opp = g.t1 === o.rosterId ? g.t2 : g.t1, me = o.rosterId;
       const played = g.winner != null;
-      let bg = '', mark = '', cls = 'c click';
+      let bg = '', mark = '', pre = '', cls = 'c click';
       if (played) {
         bg = g.winner === me ? '#d9ead3' : '#f4cccc';
         if (g.pick != null) mark = g.pick === g.winner ? ' <span class="up">✓</span>' : ' <span class="down">✗</span>';
-      } else if (g.pick != null) { bg = g.pick === me ? '#eaf5e6' : '#fbe6e4'; cls += ' i'; mark = g.pick === me ? ' <span class="note">W</span>' : ' <span class="note">L</span>'; }
+      } else if (g.pick != null) { bg = g.pick === me ? '#eaf5e6' : '#fbe6e4'; cls += ' i'; pre = g.pick === me ? '<b class="up">W</b> · ' : '<b class="down">L</b> · '; }
       const tip = played ? ` title="${esc(p.names.get(g.t1))} ${g.p1.toFixed(2)} – ${g.p2.toFixed(2)} ${esc(p.names.get(g.t2))}"` : ' title="Click to predict this game"';
-      put(s0 + 2 + ri, i + 1, td(esc(p.names.get(opp) || '') + mark, cls, bg ? `background:${bg}` : '', tip + on({ click: () => model.setPick(lg, wk.week, g.key, g.pick === me ? opp : g.pick === opp ? null : me) })));
+      put(s0 + 2 + ri, i + 1, td(pre + esc(p.names.get(opp) || '') + mark, cls, bg ? `background:${bg}` : '', tip + on({ click: () => model.setPick(lg, wk.week, g.key, g.pick === me ? opp : g.pick === opp ? null : me) })));
     });
   });
   const total = s0 + 2 + p.owners.length;
