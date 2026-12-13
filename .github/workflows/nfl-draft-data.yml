@@ -11,6 +11,7 @@ on:
         required: false
 permissions:
   contents: write
+  actions: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -30,9 +31,14 @@ jobs:
       - run: node scripts/build-mocks.mjs ${{ inputs.years }}
       - run: node scripts/build-values.mjs
       - name: Commit if changed
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data
           # The "updated" date alone is not worth a commit.
-          if git diff --cached -I'"updated"' --quiet; then echo "No change"; else git commit -m "Refresh NFL draft data" && git push; fi
+          if git diff --cached -I'"updated"' --quiet; then echo "No change"; else git commit -m "Refresh NFL draft data" && git push
+            # The site deploys only from main (the github-pages environment rejects other branches), so carry the refresh there and redeploy.
+            git fetch origin main && git merge --no-edit origin/main && git push origin HEAD:main && gh workflow run pages.yml --ref main
+          fi
