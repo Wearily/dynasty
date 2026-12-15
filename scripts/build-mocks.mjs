@@ -62,10 +62,12 @@ async function build(year) {
   } catch (e) { console.error('espn-board failed:', e.message); }
   try {
     const pff = JSON.parse(await readFile(`data/pff-board-${year}.json`, 'utf8'));
-    if (teams) sources.push({ id: 'pff-board', name: 'PFF Big Board', url: pff.url, note: `${pff.source}. Rank laid over the current NFL draft order (worst record picks first)`, picks: pff.players.filter(p => SKILL.has(p.pos)).map(p => { const t = teams[(p.rank - 1) % teams.length]; return { name: p.name, overall: p.rank, team: t.team, abbr: t.abbr }; }) });
+    if (teams) sources.push({ id: 'pff-board', name: 'PFF Big Board', url: pff.url, updated: pff.updated, note: `${pff.source}. Rank laid over the current NFL draft order (worst record picks first)`, picks: pff.players.filter(p => SKILL.has(p.pos)).map(p => { const t = teams[(p.rank - 1) % teams.length]; return { name: p.name, overall: p.rank, team: t.team, abbr: t.abbr }; }) });
   } catch {}
   try { sources.unshift(await tankathon()); } catch (e) { console.error('tankathon failed:', e.message); }
-  await writeFile(`data/mocks-${year}.json`, JSON.stringify({ year, updated: new Date().toISOString().slice(0, 10), sources }) + '\n');
+  const today = new Date().toISOString().slice(0, 10);
+  for (const s of sources) s.updated = s.updated || today;   // live sources are rebuilt daily; hand-entered ones carry their own date
+  await writeFile(`data/mocks-${year}.json`, JSON.stringify({ year, updated: today, sources }) + '\n');
   console.log(year, sources.map(s => `${s.name}: ${s.picks.length}`));
 }
 const now = new Date();

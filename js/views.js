@@ -58,13 +58,14 @@ const groupStarts = year => {
   for (const c of DS_MODEL) { if (c[3] && c[3] !== last) out.add(c[0]); last = c[3]; }
   return out;
 };
+const shortDate = iso => { const d = new Date(`${iso}T12:00:00`); return Number.isNaN(+d) ? iso : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
 // "Draft Details" cell: click to cycle through the projected drafts and the real NFL draft.
 const draftHead = (year, info, x) => {
   const list = model.draftSources(year), src = info.source;
   const base = `<td class="b c m fc fend` ;
   if (list.length < 2 || !src) return `${base}" colspan="${2 + x}" rowspan="2">Draft<br>Details</td>`;
-  const tip = `${src.note || ''} — click to switch: ${list.map(s => s.name).join(' → ')}`;
-  return `${base} click"${on({ click: () => model.cycleDraftSource(year) })} colspan="${2 + x}" rowspan="2" title="${esc(tip)}">Draft Details<br><span class="note">▸ ${esc(src.name)}${src.id !== 'real' && src.picks ? '' : ''}</span></td>`;
+  const tip = `${src.note || ''}${src.updated ? ` (updated ${src.updated})` : ''} — click to switch: ${list.map(s => s.name).join(' → ')}`;
+  return `${base} click"${on({ click: () => model.cycleDraftSource(year) })} colspan="${2 + x}" rowspan="2" title="${esc(tip)}">Draft Details<br><span class="note">▸ ${esc(src.name)}${src.updated ? ` · ${shortDate(src.updated)}` : ''}</span></td>`;
 };
 const withBl = html => html.replace(/^<td(?: class="([^"]*)")?/, (m, c) => `<td class="${c ? c + ' ' : ''}bl"`);
 const RANKING = new Set(['adrian', 'sleeper', 'ktc', 'diff', 'avg']);
