@@ -2,7 +2,7 @@
 // Every source maps player -> projected overall pick and team. Sources:
 //   - "Tankathon": Tankathon's public mock draft page (3 rounds, live-updating order). Parsed from its HTML, so it is skipped
 //     (with a warning) if the page layout changes.
-//   - "PFF Thanksgiving": data/pff-board-<year>.json (entered by hand from pff.com's board: rank, position, grade; PFF has no free
+//   - "PFF Big Board": data/pff-board-<year>.json (entered by hand from pff.com's board: rank, position, grade; PFF has no free
 //     feed). Its overall rank is laid over the same current draft order as the ESPN Board.
 //   - "ESPN Board": ESPN's prospect ranking (all positions) laid over the current NFL draft order
 //     (reverse of the standings: worst record picks first). Rebuilt daily, so it follows the season.
@@ -62,7 +62,7 @@ async function build(year) {
   } catch (e) { console.error('espn-board failed:', e.message); }
   try {
     const pff = JSON.parse(await readFile(`data/pff-board-${year}.json`, 'utf8'));
-    if (teams) sources.push({ id: 'pff-board', name: 'PFF Thanksgiving', url: pff.url, note: `${pff.source}. Rank laid over the current NFL draft order (worst record picks first)`, picks: pff.players.filter(p => SKILL.has(p.pos)).map(p => { const t = teams[(p.rank - 1) % teams.length]; return { name: p.name, overall: p.rank, team: t.team, abbr: t.abbr }; }) });
+    if (teams) sources.push({ id: 'pff-board', name: 'PFF Big Board', url: pff.url, note: `${pff.source}. Rank laid over the current NFL draft order (worst record picks first)`, picks: pff.players.filter(p => SKILL.has(p.pos)).map(p => { const t = teams[(p.rank - 1) % teams.length]; return { name: p.name, overall: p.rank, team: t.team, abbr: t.abbr }; }) });
   } catch {}
   try { sources.unshift(await tankathon()); } catch (e) { console.error('tankathon failed:', e.message); }
   await writeFile(`data/mocks-${year}.json`, JSON.stringify({ year, updated: new Date().toISOString().slice(0, 10), sources }) + '\n');
