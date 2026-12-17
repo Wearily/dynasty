@@ -137,6 +137,12 @@ function boardFor(ctx, S) {
   return BOARD;
 }
 
+// Expected overall slot (1 = first pick of the round) of a pick in a class after the current one, from the original team's current dynasty ranking.
+export function estSlot(asset, S, ctx) {
+  if (asset.type !== 'pick' || asset.season <= ctx.y0 || !asset.weakRank || S.futureEst === false) return null;
+  const n = ctx.n, ahead = asset.season - ctx.y0, reg = ahead === 1 ? 0.4 : ahead === 2 ? 0.65 : 0.85, mid = (n + 1) / 2;
+  return mid + (asset.weakRank - mid) * (1 - reg);
+}
 export function baseValue(asset, S, ctx) {
   if (asset.fixed != null) return asset.fixed;   // a past asset already valued by how it turned out
   if (asset.type === 'player') {
@@ -154,18 +160,17 @@ export function baseValue(asset, S, ctx) {
     if (bv != null && S.board) { v = (1 - S.board) * v + S.board * bv; asset.proj = b.rows[k - 1]; }
   } else {
     const sy = asset.hist && season < y0 ? y0 : season;   // an already-used pick from a past trade is priced like this year's
-    v = P.get(`${sy}:${round}:G`) ?? ((P.get(`${sy - 1}:${round}:G`) ?? 0) * 0.9);
+    v = P.get(`${sy}:${round}:G`);
+    for (let back = 1; v == null && back <= 6; back++) { const b = P.get(`${sy - back}:${round}:G`); if (b != null) v = b * Math.pow(0.9, back); }   // a class the market doesn't price yet: the nearest priced class, 10% less per year
+    v = v ?? 0;
     if (season > y0 && !S.futureEst) {   // off: the old rough tiers by team strength
-      const t = (asset.weakRank - 1) / Math.max(1, ctx.n - 1);
+      const t = ((asset.weakRank || (ctx.n + 1) / 2) - 1) / Math.max(1, ctx.n - 1);
       v *= t < 0.34 ? 1.1 : t > 0.66 ? 0.9 : 1;
-    } else if (season > y0 && asset.weakRank) {
-      // Later classes: the original team's current dynasty ranking (weakest picks first) is the expected slot, pulled toward the middle the further out the class is
-      // (rosters will change). The price is the class's average price for that round, scaled by where that slot sits on the current class's pick-value curve.
-      const n = ctx.n, ahead = season - y0, reg = ahead === 1 ? 0.4 : ahead === 2 ? 0.65 : 0.85, mid = (n + 1) / 2;
-      const slot = mid + (asset.weakRank - mid) * (1 - reg), curve = pickCurve(ctx);
+    } else if (season > y0) {
+      // Later classes: the price is the class's average for that round, scaled by where the expected slot sits on the current class's pick-value curve.
+      const n = ctx.n, slot = estSlot(asset, S, ctx) ?? (n + 1) / 2, curve = pickCurve(ctx);
       const k = (round - 1) * n + slot, avg = mean(Array.from({ length: n }, (_, i) => curve((round - 1) * n + i + 1)));
       if (avg > 0) v *= clamp(curve(k) / avg, 0.6, 1.6);
-      asset.est = { slot: Math.round(slot * 10) / 10 };
     }
   }
   v *= (round === 1 ? S.r1 : round === 2 ? S.r2 : S.r3) * Math.pow(S.future, Math.max(0, season - y0));
@@ -331,7 +336,7 @@ function assetLabel(a, S, ctx) {
   const slot = a.season === ctx.y0 && a.slot ? `${a.round}.${String(a.slot).padStart(2, '0')}` : `${ord(a.round)} round`;
   const via = a.orig !== a.owner ? ` <span class="tp">via ${esc(a.origName)}</span>` : '';
   const proj = a.proj ? ` <span class="tp">→ ${esc(a.proj.name)} ${a.proj.pos}</span>` : '';
-  const est = a.est ? ` <span class="tp">~${a.round}.${String(Math.round(a.est.slot)).padStart(2, '0')} est.</span>` : '';
+  const es = estSlot(a, S, ctx), est = es ? ` <span class="tp">~${a.round}.${String(Math.round(es)).padStart(2, '0')} est.</span>` : '';
   return `${a.season} ${slot}${est}${via}${proj}`;
 }
 
@@ -358,7 +363,7 @@ function assetInfo(a, ctx) {
   const label = a.pickLabel || (a.season === ctx.y0 && a.slot ? `${a.round}.${String(a.slot).padStart(2, '0')}` : ord(a.round));
   return `<span class="tph tpk">${label}</span>
     <span class="tinfo"><span class="tn">${a.season} ${a.pickLabel || (a.season === ctx.y0 && a.slot ? label : ord(a.round) + ' round')}</span>
-    <span class="ts">${a.orig !== a.owner ? `via ${esc(a.origName)}` : 'own pick'}${a.est ? ` · expected ~${a.round}.${String(Math.round(a.est.slot)).padStart(2, '0')}` : ''}${at}${a.drafted ? ` · drafted <b>${esc(a.drafted.name)}</b> <span class="tpos" style="background:${POS_CLR[a.drafted.pos] || '#eee'}">${a.drafted.pos}</span>` : ''}${a.proj ? ` · board: ${esc(a.proj.name)} <span class="tpos" style="background:${POS_CLR[a.proj.pos] || '#eee'}">${a.proj.pos}</span>` : ''}</span></span>`;
+    <span class="ts">${a.orig !== a.owner ? `via ${esc(a.origName)}` : 'own pick'}${estSlot(a, settings(), ctx) ? ` · expected ~${a.round}.${String(Math.round(estSlot(a, settings(), ctx))).padStart(2, '0')}` : ''}${at}${a.drafted ? ` · drafted <b>${esc(a.drafted.name)}</b> <span class="tpos" style="background:${POS_CLR[a.drafted.pos] || '#eee'}">${a.drafted.pos}</span>` : ''}${a.proj ? ` · board: ${esc(a.proj.name)} <span class="tpos" style="background:${POS_CLR[a.proj.pos] || '#eee'}">${a.proj.pos}</span>` : ''}</span></span>`;
 }
 
 // Everything a team could still put in the deal, with the numbers to choose by.
@@ -576,7 +581,7 @@ function histAssets(tr, rid, ctx, S, mode) {
   // A pick that has not been used yet is weighted by where it is expected to land: its real slot if the order is set, else the original team's current dynasty ranking.
   const pickBase = d => {
     const dr = drafted(d), live = !dr.drafted && ctx.pool.get(`k:${d.season}:${d.round}:${d.roster_id}`);
-    return { type: 'pick', hist: true, ...(dr.drafted ? { drafted: dr.drafted, pickLabel: dr.label } : {}), id: `h:${d.season}:${d.round}:${d.roster_id}`, season: Number(d.season), round: d.round, slot: live ? live.slot : 0, orig: d.roster_id, origName: ownerName(lg, d.roster_id), owner: d.owner_id, weakRank: live ? live.weakRank : Math.ceil(ctx.n / 2) };
+    return { type: 'pick', hist: true, ...(dr.drafted ? { drafted: dr.drafted, pickLabel: dr.label } : {}), id: `h:${d.season}:${d.round}:${d.roster_id}`, season: Number(d.season), round: d.round, slot: live ? live.slot : 0, orig: d.roster_id, origName: ownerName(lg, d.roster_id), owner: d.owner_id, weakRank: live ? live.weakRank : (dr.drafted ? Math.ceil(ctx.n / 2) : ctx.pool.get(`k:${ctx.y0}:1:${d.roster_id}`)?.weakRank || Math.ceil(ctx.n / 2)) };
   };
   const get = [...Object.entries(t.adds || {}).filter(([, r]) => r === rid).map(([pid]) => player(pid)), ...(t.draft_picks || []).filter(d => d.owner_id === rid).map(pick)];
   const give = [...Object.entries(t.drops || {}).filter(([, r]) => r === rid).map(([pid]) => player(pid)), ...(t.draft_picks || []).filter(d => d.previous_owner_id === rid).map(pick)];
