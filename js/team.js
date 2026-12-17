@@ -43,7 +43,7 @@ async function load(ctx) {
     if (!pl || !/^(QB|RB|WR|TE)$/.test(pl.pos)) continue;
     players.set(pid, mk({ type: 'player', id: `p:${pid}`, pid, name: pl.name, pos: pl.pos, team: pl.team, age: pl.birth ? (Date.now() - Date.parse(pl.birth)) / 31557600000 : null, rookie: false, value: 0, trend: 0, owner: null }));
   }
-  const picksOf = rosterId => ctx.teams.get(rosterId).picks.map(a => ({ type: 'pick', id: a.id, name: `${a.season} ${a.season === ctx.y0 && a.slot ? `${a.round}.${String(a.slot).padStart(2, '0')}` : ORD(a.round)}${a.orig !== rosterId ? ` (${a.origName})` : ''}`, pos: 'PICK', slot: 'Pick', value: trade.assetValue(a, ctx), trend: 0, dteam: ctx.teams.get(rosterId).name }));
+  const picksOf = rosterId => ctx.teams.get(rosterId).picks.map(a => ({ type: 'pick', id: a.id, name: `${a.season} ${a.season === ctx.y0 && a.slot ? `${a.round}.${String(a.slot).padStart(2, '0')}` : ORD(a.round)}${trade.assetEst(a, ctx) ? ` ~${a.round}.${String(Math.round(trade.assetEst(a, ctx))).padStart(2, '0')} est.` : ''}${a.orig !== rosterId ? ` (${a.origName})` : ''}`, pos: 'PICK', slot: 'Pick', value: trade.assetValue(a, ctx), trend: 0, dteam: ctx.teams.get(rosterId).name }));
   return { ctx, players: [...players.values()], picksOf };
 }
 

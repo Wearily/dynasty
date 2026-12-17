@@ -178,6 +178,7 @@ export function baseValue(asset, S, ctx) {
 }
 
 // Market value of one asset under the calculator's current settings (used by the My Team sheet to price picks).
+export const assetEst = (asset, ctx) => estSlot(asset, settings(), ctx);
 export const assetValue = (asset, ctx) => baseValue(asset, settings(), ctx);
 
 /* ================= a team's own view of a deal ================= */
