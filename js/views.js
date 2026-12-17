@@ -1,7 +1,7 @@
 // Each view returns the HTML of one sheet (a <table class="waffle">). Editable and clickable cells
 // register a handler here and carry its id; app.js wires the events.
 import { ruleLink } from './rules.js';
-import { state, current, leagueFor, ownerStyle, loadMatchups, upcomingClass } from './data.js';
+import { state, current, leagueFor, ownerName, ownerStyle, loadMatchups, upcomingClass } from './data.js';
 import * as model from './model.js';
 import * as store from './store.js';
 import { MODEL_KEYS, MODEL_CATS, MODEL_LABELS, MODEL_SHORT, MODEL_HELP } from './prospect.js';
@@ -196,6 +196,7 @@ export async function board(year, kind, idx) {
     <tr class="frozen hdr">${['Pick', 'Drafter', 'Via'].map(h => td(h, 'b')).join('')}${td('Proj', 'b bl')}${C ? td('', 'b', '', ' title="School"') : ''}${td('Pos', 'b')}${td('Team', 'b')}${td('Need', 'b', '', ` title="${esc(needTip)}"`)}${td('Grade', 'b', '', ` title="${b.hindsight ? 'Live: where the player would go in a re-draft today (dynasty value + production since) vs. where he went, adjusted for the positional need at draft time' : 'Pick vs. board rank, adjusted for positional need'}"`)}${td('Player', 'b bl')}${C ? td('', 'b', '', ' title="School"') : ''}${td(`<span class="dd"><span>${esc(sortLabel)}</span><span class="dir">${cls.sort.dir === 'asc' ? '▲' : '▼'}</span><span class="caret">▾</span></span>`, 'b clip click', '', ` title="Sort by — click to change"` + on({ menu: sortables(year).map(k => ({ label: dsLabel(year, k), on: k === sortKey, pick: () => model.toggleSort(year, k) })) }))}${['pos', 'Pos', 'team', 'Team'].reduce((a, v, i, r) => i % 2 ? a : a + td(r[i + 1] + (sortKey === v ? ` <span class="dir">${cls.sort.dir === 'asc' ? '▲' : '▼'}</span>` : ''), 'b click', '', ` title="Sort by ${r[i + 1]}"` + on({ click: () => model.toggleSort(year, v) })), '')}</tr>`;
 
   const n = Math.max(b.rows.length + 6, b.available.length + 2);
+  const myName = model.myTeam() ? ownerName(current(), model.myTeam()) : null;   // your picks get a highlight border
   let body = '';
   for (let i = 0; i < n; i++) {
     const p = b.rows[i], a = b.available[i];
@@ -204,7 +205,8 @@ export async function board(year, kind, idx) {
       const proj = kind === 'mock'
         ? td(withFace(esc(p.player), p.espnId, !!p.team), 'bl edit', '', on({ value: p.player, list: names, ordered: true, commit: t => { const nm = t.trim(); if (nm && !cls.byName.has(norm(nm))) model.addPlayer(year, nm); return [...b.path, 'picks', p.label, nm || null]; } }))
         : td(withFace(esc(p.player), p.espnId, !!p.team), 'bl');
-      left = td(p.label, 'c', roundBg(p.round)) + owner(p.owner) + (p.via === '-' ? td('-') : owner(p.via)) + proj + (C ? (p.player ? collegeTd(p.college, '', true) : td()) : '') + td(esc(p.pos)) + td(withLogo(esc(p.team), p.team), 'b c', teamStyle(p.team))
+      const mine = myName && p.owner === myName, hl = (h, c) => (mine ? h.replace(/^<td(?: class="([^"]*)")?/, (m, k) => `<td class="${k ? k + ' ' : ''}${c}"`) : h);
+      left = hl(td(p.label, 'c', roundBg(p.round)), 'mine mineL') + hl(owner(p.owner), 'mine') + hl(p.via === '-' ? td('-') : owner(p.via), 'mine mineR') + proj + (C ? (p.player ? collegeTd(p.college, '', true) : td()) : '') + td(esc(p.pos)) + td(withLogo(esc(p.team), p.team), 'b c', teamStyle(p.team))
         + td(isNum(p.need) ? p.need.toFixed(1) : '', 'r', isNum(p.need) ? `background:${needShade(p.need)}` : '', p.room ? ` title="${roomTip(p)}"` : '')
         + td(p.grade, 'b c', '', p.now ? ` title="${esc(nowTip(p))}"` : '')
         ;

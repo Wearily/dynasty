@@ -269,3 +269,8 @@ body { margin: 0; display: flex; flex-direction: column; background: #fff; color
 .rkt .rk { background: #fbbc04; color: #202124; border-radius: 3px; padding: 0 3px; font-size: 10px; font-weight: 700; }
 .rkt .pp { border-radius: 3px; padding: 1px 5px; font-size: 11px; font-weight: 600; background: #e8eaed; }
 .rkt .pp.QB { background: #fad2cf; } .rkt .pp.RB { background: #ceead6; } .rkt .pp.WR { background: #d2e3fc; } .rkt .pp.TE { background: #feefc3; }
+
+/* picks of the selected team */
+.waffle td.mine { box-shadow: inset 0 2px 0 #1a73e8, inset 0 -2px 0 #1a73e8; }
+.waffle td.mine.mineL { box-shadow: inset 0 2px 0 #1a73e8, inset 0 -2px 0 #1a73e8, inset 2px 0 0 #1a73e8; }
+.waffle td.mine.mineR { box-shadow: inset 0 2px 0 #1a73e8, inset 0 -2px 0 #1a73e8, inset -2px 0 0 #1a73e8; }
