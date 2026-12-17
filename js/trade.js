@@ -163,6 +163,9 @@ export function baseValue(asset, S, ctx) {
   return Math.max(0, v);
 }
 
+// Market value of one asset under the calculator's current settings (used by the My Team sheet to price picks).
+export const assetValue = (asset, ctx) => baseValue(asset, settings(), ctx);
+
 /* ================= a team's own view of a deal ================= */
 
 const eff = (v, S) => 5000 * Math.pow(Math.max(0, v) / 5000, S.star);
