@@ -25,7 +25,7 @@ async function rows(ctx, rosterId) {
   return ctx.teams.get(rosterId).players.map(a => {
     const s = cur.get(a.pid), p = prev.get(a.pid), st = starts.get(rosterId)?.get(a.pid);
     const ppg = s?.gp ? s.pts / s.gp : null;
-    return { ...a, espnId: espn.get(a.pid), slot: slotOf(a.pid), rank: rank.get(a.id) ?? null, prank: prank.get(a.id) ?? null, ppg, pts: s?.pts ?? null, gp: s?.gp ?? null,
+    return { ...a, espnId: espn.get(a.pid) || ctx.market.players.get(a.pid)?.espnId || '', slot: slotOf(a.pid), rank: rank.get(a.id) ?? null, prank: prank.get(a.id) ?? null, ppg, pts: s?.pts ?? null, gp: s?.gp ?? null,
       pprank: ppg != null && s.gp >= 3 && ppgBy[a.pos] ? ppgBy[a.pos].filter(x => x > ppg).length + 1 : null,
       started: st && st.healthy >= 1 ? st.started / st.healthy : null, startedTxt: st ? `${st.started}/${st.healthy}` : '', ppg1: p?.gp ? p.pts / p.gp : null,
       vpp: ppg ? a.value / ppg : null };
@@ -35,9 +35,9 @@ async function rows(ctx, rosterId) {
 let CUR = null;
 const cell = (r, k) => {
   switch (k) {
-    case 'name': return `<td class="nm l">${withFace(esc(r.name), r.espnId)}${r.rookie ? ' <span class="rk">R</span>' : ''}</td>`;
+    case 'name': return `<td class="nm l" style="white-space:nowrap">${withFace(esc(r.name) + (r.rookie ? ' <span class="rk">R</span>' : ''), r.espnId, true, true)}</td>`;
     case 'pos': return `<td><span class="pp ${r.pos}">${r.pos}</span></td>`;
-    case 'team': { const nick = teamNick(r.team) || r.team; return nick ? `<td class="b c" style="${teamStyle(nick)}">${withLogo(esc(nick), nick)}</td>` : '<td class="c"><span class="flat">FA</span></td>'; }
+    case 'team': { const nick = teamNick(r.team) || r.team; return nick ? `<td class="b c" style="${teamStyle(nick)}">${withLogo(esc(nick), nick, true)}</td>` : '<td class="c"><span class="flat">FA</span></td>'; }
     case 'age': return `<td>${f1(r.age)}</td>`;
     case 'value': return `<td><b>${Math.round(r.value).toLocaleString()}</b></td>`;
     case 'trend': return `<td>${r.trend > 0 ? `<span class="up">▲ ${Math.round(r.trend)}</span>` : r.trend < 0 ? `<span class="dn">▼ ${Math.abs(Math.round(r.trend))}</span>` : '<span class="flat">–</span>'}</td>`;

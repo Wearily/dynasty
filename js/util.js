@@ -110,15 +110,15 @@ const LOGO_ABBR = { WAS: 'wsh' };
 const DARK_LOGO = new Set(['NYJ']); // the standard logo blends into the team's cell colour
 
 // html: already-escaped cell text. Adds the image on the left inside the same cell.
-export function withFace(html, espnId, hasTeam = true) {
-  if (!ui.faces) return html;
+export function withFace(html, espnId, hasTeam = true, force = false) {
+  if (!ui.faces && !force) return html;
   const order = hasTeam ? 'nfl,college-football' : 'college-football,nfl';
   const img = espnId ? `<img class="face" loading="lazy" alt="" data-id="${espnId}" data-order="${order}" data-step="0" src="${CDN}/headshots/${order.split(',')[0]}/players/full/${espnId}.png">` : '<span class="face"></span>';
   return `<span class="wi">${img}<span class="wt">${html}</span></span>`;
 }
-export function withLogo(html, team) {
+export function withLogo(html, team, force = false) {
   const abbr = NICK_ABBR[team] || (TEAM_NAME[team] ? team : null);
-  if (!ui.faces || !abbr) return html;
+  if ((!ui.faces && !force) || !abbr) return html;
   const url = `${CDN}/teamlogos/nfl/${DARK_LOGO.has(abbr) ? '500-dark' : '500'}/${(LOGO_ABBR[abbr] || abbr).toLowerCase()}.png`;
   const icon = `<img class="logo" loading="lazy" alt="" src="${url}">`;
   return `<span class="wi">${icon}<span class="wt">${html}</span></span>`;
